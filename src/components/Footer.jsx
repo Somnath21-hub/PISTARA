@@ -73,9 +73,8 @@ export default function Footer() {
             <h3 className="text-title-sm text-light-on-surface mb-3 font-semibold">Shop &amp; Gifting</h3>
             <ul className="flex flex-col gap-2 text-body-sm text-light-on-surface-variant">
               <li><Link to="/shop" className="hover:text-light-primary transition-colors">Shop All</Link></li>
-              <li><Link to="/#hampers" className="hover:text-light-primary transition-colors">Corporate Gifting</Link></li>
+              <li><Link to="/corporate-gifting" className="hover:text-light-primary transition-colors">Corporate Gifting</Link></li>
               <li><Link to="/build-box" className="hover:text-light-primary transition-colors">Build Your Own Box</Link></li>
-              <li><Link to="/#offers" className="hover:text-light-primary transition-colors">Exclusive Coupons</Link></li>
               <li><Link to="/account" className="hover:text-light-primary transition-colors">My Orders</Link></li>
             </ul>
           </div>
@@ -84,19 +83,19 @@ export default function Footer() {
             <h3 className="text-title-sm text-light-on-surface mb-3 font-semibold">Customer Care</h3>
             <ul className="flex flex-col gap-2 text-body-sm text-light-on-surface-variant">
               <li><Link to="/account" className="hover:text-light-primary transition-colors">My Account</Link></li>
-              <li><Link to="/#why-us" className="hover:text-light-primary transition-colors">About Us</Link></li>
+              <li><Link to="/about" className="hover:text-light-primary transition-colors">About Us</Link></li>
+              <li><Link to="/contact" className="hover:text-light-primary transition-colors">Contact &amp; FAQs</Link></li>
               <li><Link to="/admin" className="hover:text-light-primary transition-colors">Merchant Console</Link></li>
-              <li><button type="button" onClick={() => showToast('Email us anytime at care@pistara.in')} className="hover:text-light-primary transition-colors text-left">Customer Support</button></li>
             </ul>
           </div>
 
           <div>
             <h3 className="text-title-sm text-light-on-surface mb-3 font-semibold">Policies</h3>
             <ul className="flex flex-col gap-2 text-body-sm text-light-on-surface-variant">
-              <li><button type="button" onClick={() => showToast('Free Pan-India shipping on orders above ₹999.')} className="hover:text-light-primary transition-colors text-left">Shipping Policy</button></li>
-              <li><button type="button" onClick={() => showToast('Easy 7-day freshness replacement guarantee.')} className="hover:text-light-primary transition-colors text-left">Return &amp; Refund Policy</button></li>
-              <li><button type="button" onClick={() => showToast('Your data is 256-bit encrypted & never sold.')} className="hover:text-light-primary transition-colors text-left">Privacy Policy</button></li>
-              <li><button type="button" onClick={() => showToast('All prices are inclusive of applicable GST.')} className="hover:text-light-primary transition-colors text-left">Terms &amp; Conditions</button></li>
+              <li><Link to="/shipping-policy" className="hover:text-light-primary transition-colors">Shipping Policy</Link></li>
+              <li><Link to="/refund-policy" className="hover:text-light-primary transition-colors">Return &amp; Refund Policy</Link></li>
+              <li><Link to="/privacy-policy" className="hover:text-light-primary transition-colors">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="hover:text-light-primary transition-colors">Terms &amp; Conditions</Link></li>
             </ul>
           </div>
         </div>

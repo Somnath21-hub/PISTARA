@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import SectionHeading from '../../SectionHeading';
 import { HAMPERS, formatINR } from '../../../data/catalog';
 
@@ -75,6 +76,23 @@ export default function HampersSection({ onAddToCart }) {
               </div>
             </article>
           ))}
+        </div>
+
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5">
+          <div>
+            <p className="text-title-sm font-semibold text-light-on-surface">
+              Ordering 25+ hampers for Diwali, corporate events, or weddings?
+            </p>
+            <p className="text-body-sm text-light-on-surface-variant">
+              Get custom logo sleeves, volume pricing, and multi-address pan-India dispatch.
+            </p>
+          </div>
+          <Link
+            to="/corporate-gifting"
+            className="px-5 py-2.5 rounded border border-light-primary text-light-primary text-label-lg hover:bg-light-primary hover:text-light-on-primary transition-colors whitespace-nowrap"
+          >
+            Request Corporate Quote →
+          </Link>
         </div>
       </div>
     </section>

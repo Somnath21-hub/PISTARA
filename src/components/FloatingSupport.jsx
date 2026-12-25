@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import Icon from './Icon';
 import BrandLogo from './BrandLogo';
 
@@ -124,6 +125,23 @@ export default function FloatingSupport() {
               ))}
             </div>
             <div ref={endRef} />
+          </div>
+
+          <div className="px-3 py-2 border-t border-light-outline-variant bg-light-surface-container-low flex items-center justify-between text-label-sm">
+            <Link
+              to="/contact"
+              onClick={() => setOpen(false)}
+              className="text-light-primary font-semibold hover:underline"
+            >
+              Contact &amp; FAQs →
+            </Link>
+            <Link
+              to="/shipping-policy"
+              onClick={() => setOpen(false)}
+              className="text-light-on-surface-variant hover:text-light-primary"
+            >
+              Shipping Policy
+            </Link>
           </div>
 
           <form

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import Icon from '../components/Icon';
 import SEOHead from '../components/SEOHead';
@@ -94,6 +94,13 @@ export default function CustomerAccountPage() {
                 {activeSubCount} {activeSubCount === 1 ? 'Plan' : 'Plans'}
               </span>
             </div>
+            <Link
+              to="/login"
+              className="px-4 py-2 rounded border border-light-on-primary/30 text-label-md text-light-on-primary hover:bg-light-primary-container transition-colors flex items-center gap-1.5 self-center"
+            >
+              <Icon name="logout" className="text-title-sm" />
+              Switch Account
+            </Link>
           </div>
         </div>
 
