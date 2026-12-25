@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function AdminCouponsSection({ coupons, onToggleCouponActive, onCreateCoupon }) {
+export default function AdminCouponsSection({ coupons, onToggleCouponActive, onCreateCoupon, headerLink = null }) {
   const [showNewCoupon, setShowNewCoupon] = useState(false);
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponDiscount, setNewCouponDiscount] = useState(150);
@@ -23,9 +23,12 @@ export default function AdminCouponsSection({ coupons, onToggleCouponActive, onC
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">
         <div>
-          <h2 className="font-headline text-headline-sm text-light-on-surface">
-            Coupons &amp; Offers
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
+              Coupons &amp; Offers
+            </h2>
+            {headerLink}
+          </div>
           <p className="text-body-sm text-light-on-surface-variant">
             Pause, enable, or launch promotional codes.
           </p>

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { formatTimestamp } from '../utils/adminHelpers';
 import {
   PRODUCTS,
   INITIAL_COUPONS,
@@ -462,15 +463,118 @@ export function StoreProvider({ children }) {
     [showToast]
   );
 
-  const adjustInventory = useCallback((invId, delta) => {
+  const adjustInventory = useCallback((invId, delta, note = '') => {
+    const numDelta = Number(delta);
+    if (!Number.isFinite(numDelta) || numDelta === 0) return;
+    const nowLabel = formatTimestamp();
     setInventory((prev) =>
-      prev.map((item) =>
-        item.id === invId
-          ? { ...item, stockKg: Math.max(0, Math.min(item.maxKg * 1.5, item.stockKg + delta)) }
-          : item
-      )
+      prev.map((item) => {
+        if (item.id !== invId) return item;
+        const nextStock = Math.max(0, Math.min(Math.round(item.maxKg * 1.5), item.stockKg + numDelta));
+        const actualDelta = nextStock - item.stockKg;
+        if (actualDelta === 0) return item;
+        const entry = {
+          id: `log-${Date.now()}`,
+          action: actualDelta > 0 ? `+${actualDelta} kg restocked` : `${actualDelta} kg deducted`,
+          note: note.trim(),
+          stockAfter: nextStock,
+          at: nowLabel,
+        };
+        return {
+          ...item,
+          stockKg: nextStock,
+          updatedAt: nowLabel,
+          history: [entry, ...(item.history || [])].slice(0, 25),
+        };
+      })
     );
   }, []);
+
+  const createInventoryItem = useCallback(
+    ({ name, batch, image = '', stockKg, maxKg, category = '', origin = '', reorderPoint = 25, notes = '' }) => {
+      const cleanName = name.trim();
+      const cleanBatch = batch.trim().toUpperCase();
+      if (!cleanName || !cleanBatch) return null;
+      const nowLabel = formatTimestamp();
+      const stockNum = Math.max(0, Number(stockKg) || 0);
+      const maxNum = Math.max(stockNum, Number(maxKg) || 100);
+      const created = {
+        id: `inv-${Date.now()}`,
+        name: cleanName,
+        batch: cleanBatch,
+        image: image.trim(),
+        stockKg: stockNum,
+        maxKg: maxNum,
+        reorderPoint: Math.max(1, Number(reorderPoint) || 25),
+        category: category.trim(),
+        origin: origin.trim(),
+        notes: notes.trim(),
+        updatedAt: nowLabel,
+        history: [
+          {
+            id: `log-${Date.now()}`,
+            action: `Batch created (${stockNum} kg)`,
+            note: notes.trim() || 'Initial batch entry',
+            stockAfter: stockNum,
+            at: nowLabel,
+          },
+        ],
+      };
+      setInventory((prev) => [created, ...prev]);
+      showToast(`Created inventory batch ${cleanBatch}`);
+      return created;
+    },
+    [showToast]
+  );
+
+  const updateInventoryItem = useCallback(
+    (invId, { name, batch, image = '', stockKg, maxKg, category = '', origin = '', reorderPoint = 25, notes = '' }) => {
+      const cleanName = name.trim();
+      const cleanBatch = batch.trim().toUpperCase();
+      if (!cleanName || !cleanBatch) return false;
+      const nowLabel = formatTimestamp();
+      const stockNum = Math.max(0, Number(stockKg) || 0);
+      const maxNum = Math.max(1, Number(maxKg) || 100);
+      setInventory((prev) =>
+        prev.map((item) => {
+          if (item.id !== invId) return item;
+          const entry = {
+            id: `log-${Date.now()}`,
+            action: 'Batch details updated',
+            note: item.stockKg !== stockNum ? `Stock adjusted from ${item.stockKg} kg to ${stockNum} kg` : 'Metadata updated',
+            stockAfter: stockNum,
+            at: nowLabel,
+          };
+          return {
+            ...item,
+            name: cleanName,
+            batch: cleanBatch,
+            image: image.trim(),
+            stockKg: stockNum,
+            maxKg: maxNum,
+            reorderPoint: Math.max(1, Number(reorderPoint) || 25),
+            category: category.trim(),
+            origin: origin.trim(),
+            notes: notes.trim(),
+            updatedAt: nowLabel,
+            history: [entry, ...(item.history || [])].slice(0, 25),
+          };
+        })
+      );
+      showToast(`Updated batch ${cleanBatch}`);
+      return true;
+    },
+    [showToast]
+  );
+
+  const deleteInventoryItem = useCallback(
+    (invId) => {
+      const target = inventory.find((i) => i.id === invId);
+      setInventory((prev) => prev.filter((item) => item.id !== invId));
+      showToast(target ? `Deleted batch ${target.batch}` : 'Inventory batch deleted');
+    },
+    [inventory, showToast]
+  );
 
   const toggleCouponActive = useCallback(
     (code) => {
@@ -513,7 +617,6 @@ export function StoreProvider({ children }) {
 
   const sendCustomerMessage = useCallback(
     ({ customerKey, customerName, channel, subject = '', body }) => {
-      const now = new Date();
       const entry = {
         id: `msg-${Date.now()}`,
         customerKey,
@@ -521,7 +624,7 @@ export function StoreProvider({ children }) {
         channel,
         subject: subject.trim(),
         body: body.trim(),
-        sentAt: `${now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · ${now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase()}`,
+        sentAt: formatTimestamp(),
         status: 'Logged',
       };
       setCustomerMessages((prev) => [entry, ...prev]);
@@ -574,6 +677,9 @@ export function StoreProvider({ children }) {
       addReview,
       inventory,
       adjustInventory,
+      createInventoryItem,
+      updateInventoryItem,
+      deleteInventoryItem,
       addresses,
       addAddress,
       setDefaultAddress,
@@ -622,6 +728,9 @@ export function StoreProvider({ children }) {
       addReview,
       inventory,
       adjustInventory,
+      createInventoryItem,
+      updateInventoryItem,
+      deleteInventoryItem,
       addresses,
       addAddress,
       setDefaultAddress,

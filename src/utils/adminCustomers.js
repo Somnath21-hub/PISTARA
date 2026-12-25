@@ -1,9 +1,4 @@
-function parseOrderTimestamp(order) {
-  const full = Date.parse(`${order.date} ${order.time || ''}`.trim());
-  if (!Number.isNaN(full)) return full;
-  const dateOnly = Date.parse(order.date);
-  return Number.isNaN(dateOnly) ? 0 : dateOnly;
-}
+import { downloadCsv, parseOrderTimestamp } from './adminHelpers';
 
 export function getCustomerKey(order) {
   const digits = (order.phone || '').replace(/\D/g, '');
@@ -165,7 +160,7 @@ export function aggregateCustomers(orders = []) {
 }
 
 export function exportCustomersCsv(customers, label = 'all') {
-  const header = [
+  const headers = [
     'Customer',
     'Phone',
     'City',
@@ -181,10 +176,10 @@ export function exportCustomersCsv(customers, label = 'all') {
     'Last Order Date',
   ];
   const rows = customers.map((c) => [
-    `"${c.name.replace(/"/g, '""')}"`,
-    `"${c.phone.replace(/"/g, '""')}"`,
-    `"${c.city.replace(/"/g, '""')}"`,
-    `"${c.addressLabel}"`,
+    c.name,
+    c.phone,
+    c.city,
+    c.addressLabel,
     c.orderCount,
     c.activeCount,
     c.deliveredCount,
@@ -195,12 +190,5 @@ export function exportCustomersCsv(customers, label = 'all') {
     c.lastOrderId,
     c.lastOrderDate,
   ]);
-  const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `pistara-customers-${label}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadCsv(`pistara-customers-${label}.csv`, headers, rows);
 }

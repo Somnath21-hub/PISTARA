@@ -12,6 +12,7 @@ import AdminCouponsSection from '../components/sections/admin/AdminCouponsSectio
 import usePagination from '../hooks/usePagination';
 import { useStore } from '../context/StoreContext';
 import { exportOrdersCsv } from '../utils/exportOrdersCsv';
+import { getLowStockCount } from '../utils/adminHelpers';
 
 const ORDERS_PER_PAGE = 5;
 
@@ -38,7 +39,7 @@ export default function MerchantAdminPage() {
     const prepaid = orders.filter((o) => o.paymentStatus.startsWith('PAID')).length;
     const cod = orders.length - prepaid;
     const avgOrder = orders.length ? Math.round(totalRev / orders.length) : 0;
-    const lowStock = inventory.filter((i) => i.stockKg <= 25).length;
+    const lowStock = getLowStockCount(inventory);
     return { totalRev, packing, dispatched, delivered, prepaid, cod, avgOrder, lowStock };
   }, [orders, inventory]);
 
@@ -163,11 +164,29 @@ export default function MerchantAdminPage() {
               inventory={inventory}
               lowStockCount={metrics.lowStock}
               onAdjustInventory={adjustInventory}
+              headerLink={
+                <Link
+                  to="/admin/inventory"
+                  className="inline-flex items-center gap-1 text-label-sm font-semibold text-light-primary hover:underline"
+                >
+                  <span>Manage All</span>
+                  <Icon name="arrow_forward" className="text-[14px]" />
+                </Link>
+              }
             />
             <AdminCouponsSection
               coupons={coupons}
               onToggleCouponActive={toggleCouponActive}
               onCreateCoupon={createCoupon}
+              headerLink={
+                <Link
+                  to="/admin/coupons"
+                  className="inline-flex items-center gap-1 text-label-sm font-semibold text-light-primary hover:underline"
+                >
+                  <span>Manage All</span>
+                  <Icon name="arrow_forward" className="text-[14px]" />
+                </Link>
+              }
             />
           </div>
         </main>

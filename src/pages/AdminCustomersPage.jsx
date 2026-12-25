@@ -8,6 +8,7 @@ import AdminCustomersSection from '../components/sections/admin/AdminCustomersSe
 import usePagination from '../hooks/usePagination';
 import { useStore } from '../context/StoreContext';
 import { aggregateCustomers, exportCustomersCsv } from '../utils/adminCustomers';
+import { getLowStockCount } from '../utils/adminHelpers';
 import { formatINR } from '../data/catalog';
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
@@ -57,7 +58,7 @@ export default function AdminCustomersPage() {
 
   const metrics = useMemo(() => {
     const packing = orders.filter((o) => o.adminStatus === 'Packing').length;
-    const lowStock = inventory.filter((i) => i.stockKg <= 25).length;
+    const lowStock = getLowStockCount(inventory);
     const totalLifetime = customers.reduce((sum, c) => sum + c.totalSpent, 0);
     return { packing, lowStock, totalLifetime };
   }, [orders, inventory, customers]);

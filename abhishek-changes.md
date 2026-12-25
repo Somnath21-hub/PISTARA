@@ -220,6 +220,29 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 
 ---
 
+## 17. Admin Inventory CRUD Pages, Product Images & Coupons Page
+- **New lazy-loaded Inventory pages** (`src/App.jsx`, `noindex, nofollow` via `SEOHead`):
+  - **`/admin/inventory`** (`src/pages/AdminInventoryPage.jsx`): 4 clickable status KPI cards (`All Batches`, `Healthy`, `Moderate`, `Low Stock`), search, sort, `Export CSV`, **`+ Add Batch`** link, product thumbnail `<img>` per row, capacity bar, quick `−5`/`+10` adjust, **`Edit`** + **`View`** actions, and paginated table.
+  - **`/admin/inventory/new`** & **`/admin/inventory/:invId/edit`** (`src/pages/AdminInventoryFormPage.jsx`): Full create/edit form with inline validation, **8-tile Product Image Picker**, **Live Preview** card, and inline-confirmed **Delete Batch** on edit mode.
+  - **`/admin/inventory/:invId`** (`src/pages/AdminInventoryDetailPage.jsx`): Single-batch view with `76×76` product image, `Edit Batch`/`Print` actions, 4 KPI cards, capacity bar, quick (`−25` to `+25`) + custom delta stock adjuster with optional reason/note, timestamped **Stock Activity Log**, metadata, inline-confirmed **Delete Batch**, and **Batch Not Found** state.
+- **Shared inventory image helper** (`src/utils/inventoryImages.js`): 8 verified local WebP options and `getInventoryImage(item)` keyword fallback used across `AdminInventoryPage`, `AdminInventoryDetailPage`, `AdminInventoryFormPage`, and `AdminInventorySection` on the dashboard.
+- **Inventory CRUD state** (`src/context/StoreContext.jsx`): Added `createInventoryItem`, `updateInventoryItem`, `deleteInventoryItem` (with `image` support), and enhanced `adjustInventory(invId, delta, note)` to record timestamped `history` entries and `updatedAt`.
+- **New lazy-loaded Coupons page `/admin/coupons`** (`src/pages/AdminCouponsPage.jsx`): 3 clickable status KPI cards (`All Coupons`, `Active`, `Paused`) + `Total Redemptions`, inline **`+ New Coupon`** form, search, sort, `Export CSV`, 1-click **Copy**, `Pause`/`Enable` toggle, and paginated table.
+- **Navigation updates**: Updated `AdminSidebar.jsx` with `/admin/inventory`, `/admin/coupons`, `mode="inventory"`, `mode="inventory-detail"`, `mode="inventory-form"`, and `mode="coupons"`; added **`Manage All →`** links from `AdminInventorySection` and `AdminCouponsSection` on `MerchantAdminPage.jsx`.
+
+---
+
+## 18. Master Frontend Audit, Deduplication, Reorder-Point Fixes & CSV Hardening
+- **New shared utility** (`src/utils/adminHelpers.js`):
+  - `csvCell()` & `downloadCsv()` — single CSV download helper with formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r` prefixing) and quote escaping (**4 duplicated Blob/anchor sites → 1**).
+  - `parseOrderTimestamp()` — unified order date/time parser (**2 definitions → 1**).
+  - `formatTimestamp()` — unified `en-IN` timestamp formatter used in `StoreContext.jsx` (**4 inline sites → 1**).
+  - `getStockStatus()`, `getLowStockCount()`, `getPendingDispatchCount()` — fixed **7 hardcoded `stockKg <= 25` bugs** so custom per-batch `reorderPoint` values drive all low-stock badges and sidebar alerts consistently.
+- **New reusable table footer** (`src/components/TablePaginationFooter.jsx`): Replaced **4 verbatim copies** of the `Rows per page` + range summary + `<Pagination />` bar across `AdminOrdersSection`, `AdminCustomersSection`, `AdminInventoryPage`, and `AdminCouponsPage`.
+- **Verification**: `npm run build` succeeded in **2.67s** (112 modules; all refactored admin chunks reduced in size) and **34/34** static & Vite SSR checks passed across every storefront and admin route. Zero `stockKg <= 25` sites, zero `console.*` calls, zero XSS sinks, and zero broken `/images/*` paths remain.
+
+---
+
 ## Commit History (`origin/main`)
 
 | Commit | Summary |
@@ -229,3 +252,4 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 | `dd3b723` | Upgrade admin dashboard with interactive chart, add `/admin/orders/:orderId` page, remove tracking page, and add `abhishek-changes.md` |
 | `5868404` | Refactor oversized pages into reusable components and custom hooks (`useDialogBehavior`, `usePagination`, `Breadcrumb`, `QuantityStepper`, `AdminSidebar`, `AdminRevenueChart`, `ProductReviews`, `HomeBoxBuilder`) |
 | `32fdc1d` | Refactor all 8 pages into 30 independent section components + shared `SectionHeading` (-67.1% page line count) |
+| `f721e26` | Add `/admin/orders`, `/admin/customers`, `/admin/customers/:customerKey`, `/admin/customers/:customerKey/message`, avatars, and update `abhishek-changes.md` |

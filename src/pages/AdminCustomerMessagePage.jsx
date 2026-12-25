@@ -6,6 +6,7 @@ import Breadcrumb from '../components/Breadcrumb';
 import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import { aggregateCustomers } from '../utils/adminCustomers';
+import { getLowStockCount, getPendingDispatchCount } from '../utils/adminHelpers';
 import { formatINR } from '../data/catalog';
 
 const CHANNELS = [
@@ -26,14 +27,8 @@ export default function AdminCustomerMessagePage() {
     [customers, customerKey]
   );
 
-  const pendingCount = useMemo(
-    () => orders.filter((o) => o.adminStatus === 'Packing').length,
-    [orders]
-  );
-  const lowStockCount = useMemo(
-    () => inventory.filter((i) => i.stockKg <= 25).length,
-    [inventory]
-  );
+  const pendingCount = useMemo(() => getPendingDispatchCount(orders), [orders]);
+  const lowStockCount = useMemo(() => getLowStockCount(inventory), [inventory]);
 
   const activeCoupon = useMemo(
     () => coupons.find((c) => c.active) || null,

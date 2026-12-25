@@ -8,6 +8,7 @@ import SEOHead from '../components/SEOHead';
 import usePagination from '../hooks/usePagination';
 import { useStore } from '../context/StoreContext';
 import { aggregateCustomers } from '../utils/adminCustomers';
+import { getLowStockCount, getPendingDispatchCount } from '../utils/adminHelpers';
 import { formatINR } from '../data/catalog';
 
 const ORDERS_PER_PAGE = 5;
@@ -24,14 +25,8 @@ export default function AdminCustomerDetailPage() {
     [customers, customerKey]
   );
 
-  const pendingCount = useMemo(
-    () => orders.filter((o) => o.adminStatus === 'Packing').length,
-    [orders]
-  );
-  const lowStockCount = useMemo(
-    () => inventory.filter((i) => i.stockKg <= 25).length,
-    [inventory]
-  );
+  const pendingCount = useMemo(() => getPendingDispatchCount(orders), [orders]);
+  const lowStockCount = useMemo(() => getLowStockCount(inventory), [inventory]);
 
   const filteredOrders = useMemo(() => {
     if (!customer) return [];

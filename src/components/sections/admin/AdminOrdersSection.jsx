@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Pagination from '../../Pagination';
+import TablePaginationFooter from '../../TablePaginationFooter';
 import Icon from '../../Icon';
 import { formatINR } from '../../../data/catalog';
 
@@ -232,39 +233,16 @@ export default function AdminOrdersSection({
           </div>
 
           {pageSizeOptions && onPageSizeChange ? (
-            <div className="px-5 py-3.5 border-t border-light-outline-variant bg-light-surface-container-low/40 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex items-center gap-2 text-body-sm text-light-on-surface-variant">
-                  <span>Rows per page</span>
-                  <select
-                    aria-label="Orders per page"
-                    value={ordersPerPage}
-                    onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 text-label-sm font-medium text-light-on-surface focus:border-light-primary tabular-nums"
-                  >
-                    {pageSizeOptions.map((size) => (
-                      <option key={size} value={size}>
-                        {size}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {filteredOrders.length <= ordersPerPage && (
-                  <p className="text-body-sm text-light-on-surface-variant tabular-nums">
-                    Showing <strong className="text-light-on-surface">1–{filteredOrders.length}</strong> of{' '}
-                    <strong className="text-light-on-surface">{filteredOrders.length}</strong> orders
-                  </p>
-                )}
-              </div>
-              <Pagination
-                currentPage={orderPage}
-                totalItems={filteredOrders.length}
-                pageSize={ordersPerPage}
-                itemLabel="orders"
-                onPageChange={onOrderPageChange}
-                className="flex-1 justify-end"
-              />
-            </div>
+            <TablePaginationFooter
+              currentPage={orderPage}
+              totalItems={filteredOrders.length}
+              pageSize={ordersPerPage}
+              pageSizeOptions={pageSizeOptions}
+              onPageSizeChange={onPageSizeChange}
+              onPageChange={onOrderPageChange}
+              itemLabel="orders"
+              selectAriaLabel="Orders per page"
+            />
           ) : (
             <Pagination
               currentPage={orderPage}

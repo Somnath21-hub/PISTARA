@@ -8,6 +8,7 @@ import AdminOrdersSection from '../components/sections/admin/AdminOrdersSection'
 import usePagination from '../hooks/usePagination';
 import { useStore } from '../context/StoreContext';
 import { exportOrdersCsv } from '../utils/exportOrdersCsv';
+import { getLowStockCount, parseOrderTimestamp } from '../utils/adminHelpers';
 import { formatINR } from '../data/catalog';
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
@@ -33,13 +34,6 @@ const PAYMENT_LABELS = {
   NEFT: 'NEFT',
 };
 
-function parseOrderTimestamp(order) {
-  const full = Date.parse(`${order.date} ${order.time || ''}`.trim());
-  if (!Number.isNaN(full)) return full;
-  const dateOnly = Date.parse(order.date);
-  return Number.isNaN(dateOnly) ? 0 : dateOnly;
-}
-
 export default function AdminOrdersPage() {
   const { orders, updateOrderStatus, inventory } = useStore();
 
@@ -60,7 +54,7 @@ export default function AdminOrdersPage() {
     const packing = orders.filter((o) => o.adminStatus === 'Packing').length;
     const dispatched = orders.filter((o) => o.adminStatus === 'Dispatched').length;
     const delivered = orders.filter((o) => o.adminStatus === 'Delivered').length;
-    const lowStock = inventory.filter((i) => i.stockKg <= 25).length;
+    const lowStock = getLowStockCount(inventory);
     const totalRev = orders.reduce((sum, o) => sum + o.total, 0);
     return { packing, dispatched, delivered, lowStock, totalRev };
   }, [orders, inventory]);

@@ -1,6 +1,9 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { getInventoryImage } from '../../../utils/inventoryImages';
+import { getStockStatus } from '../../../utils/adminHelpers';
 
-export default function AdminInventorySection({ inventory, lowStockCount, onAdjustInventory }) {
+export default function AdminInventorySection({ inventory, lowStockCount, onAdjustInventory, headerLink = null }) {
   return (
     <section
       id="inventory"
@@ -8,9 +11,12 @@ export default function AdminInventorySection({ inventory, lowStockCount, onAdju
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">
         <div>
-          <h2 className="font-headline text-headline-sm text-light-on-surface">
-            Batch Inventory
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
+              Batch Inventory
+            </h2>
+            {headerLink}
+          </div>
           <p className="text-body-sm text-light-on-surface-variant">
             Quickly adjust cold-chain stock levels in kg.
           </p>
@@ -24,8 +30,8 @@ export default function AdminInventorySection({ inventory, lowStockCount, onAdju
 
       <div className="flex flex-col gap-3">
         {inventory.map((item) => {
-          const stockPct = Math.min(100, Math.round((item.stockKg / item.maxKg) * 100));
-          const isLow = item.stockKg <= 25;
+          const { key: stockKey, label: stockLabel, pct: stockPct } = getStockStatus(item);
+          const isLow = stockKey === 'low';
           return (
             <div
               key={item.id}
@@ -36,26 +42,42 @@ export default function AdminInventorySection({ inventory, lowStockCount, onAdju
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-title-sm font-semibold text-light-on-surface truncate">
-                      {item.name}
+                <div className="flex items-center gap-3 min-w-0">
+                  <Link to={`/admin/inventory/${item.id}`} className="shrink-0">
+                    <img
+                      src={getInventoryImage(item)}
+                      alt={item.name}
+                      width={44}
+                      height={44}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-11 h-11 rounded-md object-cover border border-light-outline-variant bg-light-surface-container-low"
+                    />
+                  </Link>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={`/admin/inventory/${item.id}`}
+                        className="text-title-sm font-semibold text-light-on-surface hover:text-light-primary hover:underline truncate"
+                      >
+                        {item.name}
+                      </Link>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-label-sm font-medium ${
+                          isLow
+                            ? 'bg-warning/15 text-warning'
+                            : stockPct >= 60
+                            ? 'bg-success/10 text-success'
+                            : 'bg-light-surface-container text-light-on-surface-variant'
+                        }`}
+                      >
+                        {stockLabel}
+                      </span>
+                    </div>
+                    <p className="text-label-sm text-light-on-surface-variant">
+                      Batch #{item.batch} · Max {item.maxKg} kg
                     </p>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-label-sm font-medium ${
-                        isLow
-                          ? 'bg-warning/15 text-warning'
-                          : stockPct >= 60
-                          ? 'bg-success/10 text-success'
-                          : 'bg-light-surface-container text-light-on-surface-variant'
-                      }`}
-                    >
-                      {isLow ? 'Low Stock' : stockPct >= 60 ? 'Healthy' : 'Moderate'}
-                    </span>
                   </div>
-                  <p className="text-label-sm text-light-on-surface-variant">
-                    Batch #{item.batch} · Max {item.maxKg} kg
-                  </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span

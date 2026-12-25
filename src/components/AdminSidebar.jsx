@@ -7,8 +7,8 @@ const DEFAULT_NAV = [
   { id: 'overview', label: 'Overview', icon: 'dashboard', to: '/admin' },
   { id: 'orders', label: 'Orders', icon: 'receipt_long', to: '/admin/orders' },
   { id: 'customers', label: 'Customers', icon: 'group', to: '/admin/customers' },
-  { id: 'inventory', label: 'Inventory', icon: 'inventory_2', to: '/admin#inventory' },
-  { id: 'campaigns', label: 'Coupons', icon: 'sell', to: '/admin#campaigns' },
+  { id: 'inventory', label: 'Inventory', icon: 'inventory_2', to: '/admin/inventory' },
+  { id: 'campaigns', label: 'Coupons', icon: 'sell', to: '/admin/coupons' },
 ];
 
 /**
@@ -23,6 +23,7 @@ export default function AdminSidebar({
   mode = 'dashboard',
   activeNav = 'overview',
   customerKey = '',
+  invId = '',
   onSelectNav,
   pendingCount = 0,
   lowStockCount = 0,
@@ -30,27 +31,37 @@ export default function AdminSidebar({
   const isDashboard = mode === 'dashboard';
   const isOrders = mode === 'orders';
   const isCustomers = mode === 'customers';
+  const isInventory = mode === 'inventory';
+  const isInventoryDetail = mode === 'inventory-detail';
+  const isInventoryForm = mode === 'inventory-form';
+  const isCoupons = mode === 'coupons';
   const isDetail = mode === 'detail';
   const isCustomerDetail = mode === 'customer-detail';
   const isCustomerMessage = mode === 'customer-message';
 
-  const mobileLinkTo = isCustomerMessage && customerKey
+  const mobileLinkTo = isInventoryForm && invId
+    ? `/admin/inventory/${invId}`
+    : isInventoryDetail || isInventoryForm
+    ? '/admin/inventory'
+    : isCustomerMessage && customerKey
     ? `/admin/customers/${customerKey}`
     : isCustomerDetail
     ? '/admin/customers'
     : isDetail
     ? '/admin/orders'
-    : isOrders || isCustomers
+    : isOrders || isCustomers || isInventory || isCoupons
     ? '/admin'
     : '/';
 
-  const mobileLinkLabel = isCustomerMessage
+  const mobileLinkLabel = isInventoryDetail || isInventoryForm
+    ? 'Inventory'
+    : isCustomerMessage
     ? 'Profile'
     : isCustomerDetail
     ? 'Customers'
     : isDetail
     ? 'Orders'
-    : isOrders || isCustomers
+    : isOrders || isCustomers || isInventory || isCoupons
     ? 'Dashboard'
     : 'Store';
 
@@ -134,6 +145,48 @@ export default function AdminSidebar({
                 </span>
               </Link>
             </>
+          ) : isInventoryDetail || isInventoryForm ? (
+            <>
+              <Link to="/admin" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="dashboard" className="text-title-md" />
+                  <span>Dashboard</span>
+                </span>
+              </Link>
+              <Link to="/admin/inventory" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="arrow_back" className="text-title-md" />
+                  <span>All Inventory</span>
+                </span>
+                {renderBadge('inventory', false)}
+              </Link>
+              {isInventoryDetail && (
+                <span aria-current="page" className={navItemClass(true)}>
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon name="inventory_2" className="text-title-md" />
+                    <span>Batch Details</span>
+                  </span>
+                </span>
+              )}
+              {isInventoryForm && (
+                <>
+                  {invId && (
+                    <Link to={`/admin/inventory/${invId}`} className={navItemClass(false)}>
+                      <span className="inline-flex items-center gap-2.5">
+                        <Icon name="visibility" className="text-title-md" />
+                        <span>Batch Details</span>
+                      </span>
+                    </Link>
+                  )}
+                  <span aria-current="page" className={navItemClass(true)}>
+                    <span className="inline-flex items-center gap-2.5">
+                      <Icon name={invId ? 'edit' : 'add'} className="text-title-md" />
+                      <span>{invId ? 'Edit Batch' : 'Add Batch'}</span>
+                    </span>
+                  </span>
+                </>
+              )}
+            </>
           ) : isCustomerMessage ? (
             <>
               <Link to="/admin" className={navItemClass(false)}>
@@ -197,9 +250,13 @@ export default function AdminSidebar({
                 ? item.id === 'orders'
                 : isCustomers
                 ? item.id === 'customers'
+                : isInventory
+                ? item.id === 'inventory'
+                : isCoupons
+                ? item.id === 'campaigns'
                 : activeNav === item.id;
 
-              if (isDashboard && item.id !== 'orders' && item.id !== 'customers') {
+              if (isDashboard && item.id === 'overview') {
                 return (
                   <button
                     key={item.id}
@@ -237,7 +294,7 @@ export default function AdminSidebar({
       </div>
 
       <div className="hidden lg:flex flex-col gap-3 pt-4 border-t border-light-primary-container">
-        {(isDashboard || isOrders || isCustomers) && (
+        {(isDashboard || isOrders || isCustomers || isInventory || isCoupons) && (
           <div className="px-3 py-2.5 rounded-md bg-light-primary-container/70 text-label-sm text-light-on-primary-container">
             <span className="flex items-center gap-1.5 font-semibold text-light-on-primary">
               <span className="w-2 h-2 rounded-full bg-gold-accent" />
