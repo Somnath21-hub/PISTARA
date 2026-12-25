@@ -1,7 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
+import { getPackPricePair } from '../utils/productPrices';
+import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 
 export default function WishlistDrawer() {
@@ -13,13 +15,10 @@ export default function WishlistDrawer() {
     addToCart,
   } = useStore();
 
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && isWishlistOpen) setIsWishlistOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isWishlistOpen, setIsWishlistOpen]);
+  const closeBtnRef = useRef(null);
+  const closeWishlist = useCallback(() => setIsWishlistOpen(false), [setIsWishlistOpen]);
+
+  useDialogBehavior(isWishlistOpen, closeWishlist, closeBtnRef);
 
   if (!isWishlistOpen) return null;
 
@@ -42,6 +41,7 @@ export default function WishlistDrawer() {
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={() => setIsWishlistOpen(false)}
             aria-label="Close wishlist"
@@ -64,7 +64,7 @@ export default function WishlistDrawer() {
             </div>
           ) : (
             wishlistProducts.map((p) => {
-              const price = p.prices['250g'][0];
+              const { packSize, price } = getPackPricePair(p);
               return (
                 <div
                   key={p.id}
@@ -74,6 +74,10 @@ export default function WishlistDrawer() {
                     <img
                       src={p.image}
                       alt={p.name}
+                      width={64}
+                      height={64}
+                      loading="lazy"
+                      decoding="async"
                       className="w-16 h-16 rounded object-cover shrink-0 bg-light-surface-container-low"
                     />
                   </Link>
@@ -86,16 +90,16 @@ export default function WishlistDrawer() {
                       {p.name}
                     </Link>
                     <p className="text-body-sm text-light-primary tabular-nums mt-0.5">
-                      {formatINR(price)} · 250g
+                      {formatINR(price)} · {packSize}
                     </p>
                     <button
                       type="button"
                       onClick={() => {
                         addToCart({
-                          key: `${p.id}-250g`,
+                          key: `${p.id}-${packSize}`,
                           productId: p.id,
-                          name: `${p.name} (250g)`,
-                          weight: '250g',
+                          name: `${p.name} (${packSize})`,
+                          weight: packSize,
                           price,
                           image: p.image,
                         });

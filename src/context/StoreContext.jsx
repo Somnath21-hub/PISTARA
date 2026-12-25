@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { formatTimestamp, slugify } from '../utils/adminHelpers';
 import {
+  CATEGORIES,
   PRODUCTS,
   INITIAL_COUPONS,
   INITIAL_REVIEWS,
@@ -8,6 +10,12 @@ import {
   INITIAL_ADDRESSES,
   INITIAL_SUBSCRIPTIONS,
 } from '../data/catalog';
+
+const INITIAL_CATEGORIES = CATEGORIES.map((c) => ({
+  ...c,
+  active: true,
+  showOnHome: true,
+}));
 
 const StoreContext = createContext(null);
 
@@ -19,7 +27,7 @@ const DEFAULT_CART = [
     weight: '250g',
     price: 649,
     qty: 1,
-    image: '/images/almonds.png',
+    image: '/images/almonds.webp',
   },
   {
     key: 'kaju-250g',
@@ -28,14 +36,30 @@ const DEFAULT_CART = [
     weight: '250g',
     price: 599,
     qty: 1,
-    image: '/images/cashews.png',
+    image: '/images/cashews.webp',
   },
 ];
+
+function normalizeImagePaths(data) {
+  if (!data) return data;
+  if (typeof data === 'string') {
+    return data.replace(/\/images\/([a-zA-Z0-9_-]+)\.(png|jpg)/g, '/images/$1.webp');
+  }
+  if (Array.isArray(data)) return data.map(normalizeImagePaths);
+  if (typeof data === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(data)) {
+      out[k] = normalizeImagePaths(v);
+    }
+    return out;
+  }
+  return data;
+}
 
 function readStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
+    return raw ? normalizeImagePaths(JSON.parse(raw)) : fallback;
   } catch {
     return fallback;
   }
@@ -46,9 +70,30 @@ export function StoreProvider({ children }) {
   const [wishlist, setWishlist] = useState(() => readStorage('pistara_wishlist', ['mamra', 'pista']));
   const [appliedCoupon, setAppliedCoupon] = useState(() => readStorage('pistara_coupon', null));
   const [orders, setOrders] = useState(() => readStorage('pistara_orders', INITIAL_ORDERS));
-  const [reviews, setReviews] = useState(() => readStorage('pistara_reviews', INITIAL_REVIEWS));
+  const [reviews, setReviews] = useState(() => {
+    const saved = readStorage('pistara_reviews', null);
+    if (!Array.isArray(saved) || saved.length === 0) return INITIAL_REVIEWS;
+    const initMap = new Map(INITIAL_REVIEWS.map((r) => [r.id, r]));
+    const merged = saved.map((r) => (initMap.has(r.id) ? { ...initMap.get(r.id), ...r, avatar: r.avatar || initMap.get(r.id).avatar, title: r.title || initMap.get(r.id).title, helpful: r.helpful ?? initMap.get(r.id).helpful, notHelpful: r.notHelpful ?? initMap.get(r.id).notHelpful, packSize: r.packSize || initMap.get(r.id).packSize } : r));
+    const savedIds = new Set(merged.map((r) => r.id));
+    for (const seed of INITIAL_REVIEWS) {
+      if (!savedIds.has(seed.id)) merged.push(seed);
+    }
+    return merged;
+  });
   const [coupons, setCoupons] = useState(() => readStorage('pistara_coupons', INITIAL_COUPONS));
   const [inventory, setInventory] = useState(() => readStorage('pistara_inventory', INITIAL_INVENTORY));
+  const [products, setProducts] = useState(() => readStorage('pistara_products', PRODUCTS));
+  const [categories, setCategories] = useState(() => {
+    const saved = readStorage('pistara_categories', INITIAL_CATEGORIES);
+    if (!Array.isArray(saved) || saved.length === 0) return INITIAL_CATEGORIES;
+    return saved.map((c) => ({
+      ...c,
+      filterCat: c.filterCat || c.id,
+      active: c.active !== false,
+      showOnHome: c.showOnHome !== false,
+    }));
+  });
   const [addresses, setAddresses] = useState(() => readStorage('pistara_addresses', INITIAL_ADDRESSES));
   const [subscriptions, setSubscriptions] = useState(() => readStorage('pistara_subs', INITIAL_SUBSCRIPTIONS));
   const [recentSearches, setRecentSearches] = useState(() =>
@@ -57,48 +102,84 @@ export function StoreProvider({ children }) {
   const [recentlyViewed, setRecentlyViewed] = useState(() =>
     readStorage('pistara_recently_viewed', ['mamra', 'kaju', 'pista'])
   );
+  const [customerMessages, setCustomerMessages] = useState(() =>
+    readStorage('pistara_customer_messages', [])
+  );
 
   // Ephemeral UI state
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
-  const [quickView, setQuickView] = useState(null); // { product, weight }
   const [reviewModalProduct, setReviewModalProduct] = useState(null); // null or { open: true, product }
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
+  const didMountRef = useRef(false);
 
   useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_cart', JSON.stringify(cart)); } catch {}
   }, [cart]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_wishlist', JSON.stringify(wishlist)); } catch {}
   }, [wishlist]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_coupon', JSON.stringify(appliedCoupon)); } catch {}
   }, [appliedCoupon]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_orders', JSON.stringify(orders)); } catch {}
   }, [orders]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_reviews', JSON.stringify(reviews)); } catch {}
   }, [reviews]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_coupons', JSON.stringify(coupons)); } catch {}
   }, [coupons]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_inventory', JSON.stringify(inventory)); } catch {}
   }, [inventory]);
   useEffect(() => {
+    if (!didMountRef.current) return;
+    try { localStorage.setItem('pistara_products', JSON.stringify(products)); } catch {}
+  }, [products]);
+  useEffect(() => {
+    if (!didMountRef.current) return;
+    try { localStorage.setItem('pistara_categories', JSON.stringify(categories)); } catch {}
+  }, [categories]);
+  useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_addresses', JSON.stringify(addresses)); } catch {}
   }, [addresses]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_subs', JSON.stringify(subscriptions)); } catch {}
   }, [subscriptions]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_recent_searches', JSON.stringify(recentSearches)); } catch {}
   }, [recentSearches]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_recently_viewed', JSON.stringify(recentlyViewed)); } catch {}
   }, [recentlyViewed]);
+  useEffect(() => {
+    if (!didMountRef.current) return;
+    try { localStorage.setItem('pistara_customer_messages', JSON.stringify(customerMessages)); } catch {}
+  }, [customerMessages]);
+
+  useEffect(() => {
+    didMountRef.current = true;
+  }, []);
 
   const showToast = useCallback((message, variant = 'success') => {
     setToast({ message, variant, id: Date.now() });
@@ -278,18 +359,51 @@ export function StoreProvider({ children }) {
     [showToast]
   );
 
+  const updateOrderDispatch = useCallback(
+    (orderId, { adminStatus, courier, awb, eta, deliveryOutcome, deliveryNote }) => {
+      const mapFulfillment = {
+        Packing: 'Hand-Packed',
+        Dispatched: 'In Transit',
+        Delivered: deliveryOutcome === 'failed' ? 'Delivery Failed' : 'Delivered',
+      };
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                adminStatus: adminStatus || o.adminStatus,
+                fulfillmentStatus: mapFulfillment[adminStatus || o.adminStatus] || o.fulfillmentStatus,
+                courier: courier !== undefined ? courier.trim() || o.courier : o.courier,
+                awb: awb !== undefined ? awb.trim() || o.awb : o.awb,
+                eta: eta !== undefined ? eta.trim() || o.eta : o.eta,
+                deliveryOutcome: deliveryOutcome !== undefined ? deliveryOutcome : o.deliveryOutcome,
+                deliveryNote: deliveryNote !== undefined ? deliveryNote.trim() : o.deliveryNote,
+              }
+            : o
+        )
+      );
+      showToast(`Order #${orderId} updated`);
+    },
+    [showToast]
+  );
+
   const addReview = useCallback(
-    ({ author, city, rating, text, productId, productLabel, productImage }) => {
+    ({ author, city, rating, title, text, productId, productLabel, productImage, packSize }) => {
       const newRev = {
         id: `rev-${Date.now()}`,
         productId: productId || 'mamra',
         author,
+        avatar: '/images/avatar-m1.svg',
         city: city || 'India',
         rating: Number(rating) || 5,
+        title: title || '',
         text,
         productLabel: productLabel || 'Kashmiri Mamra Almonds',
-        productImage: productImage || '/images/almonds.png',
+        packSize: packSize || '250g',
+        productImage: productImage || '/images/almonds.webp',
         verified: true,
+        helpful: 0,
+        notHelpful: 0,
         date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       };
       setReviews((prev) => [newRev, ...prev]);
@@ -337,7 +451,7 @@ export function StoreProvider({ children }) {
         nextDispatch: '15 Jan 2027',
         price,
         saved: 1499 - price,
-        image: '/images/hero-brass-bowls.png',
+        image: '/images/hero-brass-bowls.webp',
         status: 'active',
       };
       setSubscriptions((prev) => [newSub, ...prev]);
@@ -375,15 +489,390 @@ export function StoreProvider({ children }) {
     [showToast]
   );
 
-  const adjustInventory = useCallback((invId, delta) => {
+  const adjustInventory = useCallback((invId, delta, note = '') => {
+    const numDelta = Number(delta);
+    if (!Number.isFinite(numDelta) || numDelta === 0) return;
+    const nowLabel = formatTimestamp();
     setInventory((prev) =>
-      prev.map((item) =>
-        item.id === invId
-          ? { ...item, stockKg: Math.max(0, Math.min(item.maxKg * 1.5, item.stockKg + delta)) }
-          : item
-      )
+      prev.map((item) => {
+        if (item.id !== invId) return item;
+        const unit = item.unit || 'kg';
+        const nextStock = Math.max(0, Math.min(Math.round(item.maxKg * 1.5), item.stockKg + numDelta));
+        const actualDelta = nextStock - item.stockKg;
+        if (actualDelta === 0) return item;
+        const entry = {
+          id: `log-${Date.now()}`,
+          action: actualDelta > 0 ? `+${actualDelta} ${unit} restocked` : `${actualDelta} ${unit} deducted`,
+          note: note.trim(),
+          stockAfter: nextStock,
+          unit,
+          at: nowLabel,
+        };
+        return {
+          ...item,
+          stockKg: nextStock,
+          updatedAt: nowLabel,
+          history: [entry, ...(item.history || [])].slice(0, 25),
+        };
+      })
     );
   }, []);
+
+  const createInventoryItem = useCallback(
+    ({
+      name,
+      sku = '',
+      batch,
+      unit = 'kg',
+      image = '',
+      images = [],
+      stockKg,
+      maxKg,
+      category = '',
+      origin = '',
+      reorderPoint = 25,
+      costPrice = '',
+      sellingPrice = '',
+      harvestDate = '',
+      expiryDate = '',
+      shelfLife = '',
+      supplier = '',
+      warehouse = '',
+      grade = '',
+      notes = '',
+    }) => {
+      const cleanName = name.trim();
+      const cleanBatch = batch.trim().toUpperCase();
+      if (!cleanName || !cleanBatch) return null;
+      const nowLabel = formatTimestamp();
+      const cleanImages = (Array.isArray(images) ? images : [])
+        .filter(Boolean)
+        .slice(0, 5);
+      const primaryImage = cleanImages[0] || image.trim();
+      const stockNum = Math.max(0, Number(stockKg) || 0);
+      const maxNum = Math.max(stockNum, Number(maxKg) || 100);
+      const cleanUnit = unit || 'kg';
+      const created = {
+        id: `inv-${Date.now()}`,
+        sku: sku.trim().toUpperCase(),
+        name: cleanName,
+        batch: cleanBatch,
+        unit: cleanUnit,
+        image: primaryImage,
+        images: cleanImages.length > 0 ? cleanImages : primaryImage ? [primaryImage] : [],
+        stockKg: stockNum,
+        maxKg: maxNum,
+        reorderPoint: Math.max(1, Number(reorderPoint) || 25),
+        category: category.trim(),
+        origin: origin.trim(),
+        costPrice: costPrice === '' ? '' : Number(costPrice),
+        sellingPrice: sellingPrice === '' ? '' : Number(sellingPrice),
+        harvestDate,
+        expiryDate,
+        shelfLife: shelfLife.trim(),
+        supplier: supplier.trim(),
+        warehouse: warehouse.trim(),
+        grade: grade.trim(),
+        notes: notes.trim(),
+        updatedAt: nowLabel,
+        history: [
+          {
+            id: `log-${Date.now()}`,
+            action: `Batch created (${stockNum} ${cleanUnit})`,
+            note: notes.trim() || 'Initial batch entry',
+            stockAfter: stockNum,
+            unit: cleanUnit,
+            at: nowLabel,
+          },
+        ],
+      };
+      setInventory((prev) => [created, ...prev]);
+      showToast(`Created inventory batch ${cleanBatch}`);
+      return created;
+    },
+    [showToast]
+  );
+
+  const updateInventoryItem = useCallback(
+    (
+      invId,
+      {
+        name,
+        sku = '',
+        batch,
+        unit = 'kg',
+        image = '',
+        images = [],
+        stockKg,
+        maxKg,
+        category = '',
+        origin = '',
+        reorderPoint = 25,
+        costPrice = '',
+        sellingPrice = '',
+        harvestDate = '',
+        expiryDate = '',
+        shelfLife = '',
+        supplier = '',
+        warehouse = '',
+        grade = '',
+        notes = '',
+      }
+    ) => {
+      const cleanName = name.trim();
+      const cleanBatch = batch.trim().toUpperCase();
+      if (!cleanName || !cleanBatch) return false;
+      const nowLabel = formatTimestamp();
+      const cleanImages = (Array.isArray(images) ? images : [])
+        .filter(Boolean)
+        .slice(0, 5);
+      const primaryImage = cleanImages[0] || image.trim();
+      const stockNum = Math.max(0, Number(stockKg) || 0);
+      const maxNum = Math.max(1, Number(maxKg) || 100);
+      const cleanUnit = unit || 'kg';
+      setInventory((prev) =>
+        prev.map((item) => {
+          if (item.id !== invId) return item;
+          const entry = {
+            id: `log-${Date.now()}`,
+            action: 'Batch details updated',
+            note:
+              item.stockKg !== stockNum
+                ? `Stock adjusted from ${item.stockKg} ${item.unit || 'kg'} to ${stockNum} ${cleanUnit}`
+                : 'Metadata updated',
+            stockAfter: stockNum,
+            unit: cleanUnit,
+            at: nowLabel,
+          };
+          return {
+            ...item,
+            sku: sku.trim().toUpperCase(),
+            name: cleanName,
+            batch: cleanBatch,
+            unit: cleanUnit,
+            image: primaryImage,
+            images: cleanImages.length > 0 ? cleanImages : primaryImage ? [primaryImage] : [],
+            stockKg: stockNum,
+            maxKg: maxNum,
+            reorderPoint: Math.max(1, Number(reorderPoint) || 25),
+            category: category.trim(),
+            origin: origin.trim(),
+            costPrice: costPrice === '' ? '' : Number(costPrice),
+            sellingPrice: sellingPrice === '' ? '' : Number(sellingPrice),
+            harvestDate,
+            expiryDate,
+            shelfLife: shelfLife.trim(),
+            supplier: supplier.trim(),
+            warehouse: warehouse.trim(),
+            grade: grade.trim(),
+            notes: notes.trim(),
+            updatedAt: nowLabel,
+            history: [entry, ...(item.history || [])].slice(0, 25),
+          };
+        })
+      );
+      showToast(`Updated batch ${cleanBatch}`);
+      return true;
+    },
+    [showToast]
+  );
+
+  const deleteInventoryItem = useCallback(
+    (invId) => {
+      const target = inventory.find((i) => i.id === invId);
+      setInventory((prev) => prev.filter((item) => item.id !== invId));
+      showToast(target ? `Deleted batch ${target.batch}` : 'Inventory batch deleted');
+    },
+    [inventory, showToast]
+  );
+
+  const createProduct = useCallback(
+    (payload) => {
+      const cleanId = slugify(payload.id || payload.name);
+      const cleanSlug = slugify(payload.slug || payload.name);
+      if (!cleanId || !payload.name?.trim()) return null;
+      if (products.some((p) => p.id === cleanId || p.slug === cleanSlug)) {
+        showToast(`Product ID or slug "${cleanId}" already exists`, 'warning');
+        return null;
+      }
+      const images = (Array.isArray(payload.images) ? payload.images : []).filter(Boolean).slice(0, 5);
+      const primaryImage = images[0] || '/images/almonds.webp';
+      const created = {
+        id: cleanId,
+        slug: cleanSlug || cleanId,
+        name: payload.name.trim(),
+        fullTitle: (payload.fullTitle || payload.name).trim(),
+        origin: (payload.origin || '').trim(),
+        homeCategory: payload.homeCategory || 'nuts',
+        catalogCategory: payload.catalogCategory || 'almonds',
+        rating: 0,
+        reviewCount: 0,
+        badge: (payload.badge || '').trim(),
+        inStock: payload.inStock !== false,
+        newestRank: 0,
+        popularityRank: products.length + 1,
+        image: primaryImage,
+        gallery: (images.length > 0 ? images : [primaryImage]).map((src, idx) => ({
+          src,
+          alt: `${payload.name.trim()} view ${idx + 1}`,
+        })),
+        description: (payload.description || '').trim(),
+        ingredients: (payload.ingredients || '').trim(),
+        story: (payload.story || '').trim(),
+        specs: {
+          origin: (payload.specs?.origin || payload.origin || '').trim(),
+          shelfLife: (payload.specs?.shelfLife || '').trim(),
+          packaging: (payload.specs?.packaging || '').trim(),
+          allergen: (payload.specs?.allergen || '').trim(),
+          storage: (payload.specs?.storage || '').trim(),
+        },
+        servingSize: (payload.servingSize || '100g').trim(),
+        nutrition: Array.isArray(payload.nutrition) ? payload.nutrition.filter(([k]) => k?.trim()) : [],
+        prices: payload.prices,
+      };
+      setProducts((prev) => [created, ...prev]);
+      showToast(`Created product "${created.name}"`);
+      return created;
+    },
+    [products, showToast]
+  );
+
+  const updateProduct = useCallback(
+    (productId, payload) => {
+      if (!productId || !payload.name?.trim()) return false;
+      const cleanSlug = slugify(payload.slug || payload.name);
+      if (products.some((p) => p.id !== productId && p.slug === cleanSlug)) {
+        showToast(`Slug "${cleanSlug}" is already used by another product`, 'warning');
+        return false;
+      }
+      const images = (Array.isArray(payload.images) ? payload.images : []).filter(Boolean).slice(0, 5);
+      const primaryImage = images[0] || '/images/almonds.webp';
+      setProducts((prev) =>
+        prev.map((p) => {
+          if (p.id !== productId) return p;
+          return {
+            ...p,
+            slug: cleanSlug || p.slug,
+            name: payload.name.trim(),
+            fullTitle: (payload.fullTitle || payload.name).trim(),
+            origin: (payload.origin || '').trim(),
+            homeCategory: payload.homeCategory || p.homeCategory,
+            catalogCategory: payload.catalogCategory || p.catalogCategory,
+            badge: (payload.badge || '').trim(),
+            inStock: payload.inStock !== false,
+            image: primaryImage,
+            gallery: (images.length > 0 ? images : [primaryImage]).map((src, idx) => ({
+              src,
+              alt: `${payload.name.trim()} view ${idx + 1}`,
+            })),
+            description: (payload.description || '').trim(),
+            ingredients: (payload.ingredients || '').trim(),
+            story: (payload.story || '').trim(),
+            specs: {
+              origin: (payload.specs?.origin || payload.origin || '').trim(),
+              shelfLife: (payload.specs?.shelfLife || '').trim(),
+              packaging: (payload.specs?.packaging || '').trim(),
+              allergen: (payload.specs?.allergen || '').trim(),
+              storage: (payload.specs?.storage || '').trim(),
+            },
+            servingSize: (payload.servingSize || p.servingSize || '100g').trim(),
+            nutrition: Array.isArray(payload.nutrition) ? payload.nutrition.filter(([k]) => k?.trim()) : [],
+            prices: payload.prices || p.prices,
+          };
+        })
+      );
+      showToast(`Updated product "${payload.name.trim()}"`);
+      return true;
+    },
+    [products, showToast]
+  );
+
+  const toggleProductStock = useCallback(
+    (productId) => {
+      setProducts((prev) =>
+        prev.map((p) => (p.id === productId ? { ...p, inStock: !p.inStock } : p))
+      );
+      showToast('Updated product stock status');
+    },
+    [showToast]
+  );
+
+  const deleteProduct = useCallback(
+    (productId) => {
+      const target = products.find((p) => p.id === productId);
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      showToast(target ? `Deleted "${target.name}"` : 'Product deleted');
+    },
+    [products, showToast]
+  );
+
+  const createCategory = useCallback(
+    (payload) => {
+      const cleanId = slugify(payload.id || payload.name);
+      const cleanName = (payload.name || '').trim();
+      if (!cleanId || !cleanName) return null;
+      if (categories.some((c) => c.id === cleanId)) {
+        showToast(`Category "${cleanId}" already exists`, 'warning');
+        return null;
+      }
+      const created = {
+        id: cleanId,
+        name: cleanName,
+        subtitle: (payload.subtitle || '').trim(),
+        image: payload.image || '/images/almonds.webp',
+        filterCat: slugify(payload.filterCat || cleanId) || cleanId,
+        active: payload.active !== false,
+        showOnHome: payload.showOnHome !== false,
+      };
+      setCategories((prev) => [...prev, created]);
+      showToast(`Created category "${created.name}"`);
+      return created;
+    },
+    [categories, showToast]
+  );
+
+  const updateCategory = useCallback(
+    (categoryId, payload) => {
+      const cleanName = (payload.name || '').trim();
+      if (!categoryId || !cleanName) return false;
+      setCategories((prev) =>
+        prev.map((c) => {
+          if (c.id !== categoryId) return c;
+          return {
+            ...c,
+            name: cleanName,
+            subtitle: (payload.subtitle || '').trim(),
+            image: payload.image || c.image || '/images/almonds.webp',
+            filterCat: slugify(payload.filterCat || c.filterCat || c.id) || c.id,
+            active: payload.active !== false,
+            showOnHome: payload.showOnHome !== false,
+          };
+        })
+      );
+      showToast(`Updated category "${cleanName}"`);
+      return true;
+    },
+    [showToast]
+  );
+
+  const toggleCategoryActive = useCallback(
+    (categoryId) => {
+      setCategories((prev) =>
+        prev.map((c) => (c.id === categoryId ? { ...c, active: c.active === false } : c))
+      );
+      showToast('Updated category visibility');
+    },
+    [showToast]
+  );
+
+  const deleteCategory = useCallback(
+    (categoryId) => {
+      const target = categories.find((c) => c.id === categoryId);
+      setCategories((prev) => prev.filter((c) => c.id !== categoryId));
+      showToast(target ? `Deleted category "${target.name}"` : 'Category deleted');
+    },
+    [categories, showToast]
+  );
 
   const toggleCouponActive = useCallback(
     (code) => {
@@ -424,6 +913,25 @@ export function StoreProvider({ children }) {
     [coupons, showToast]
   );
 
+  const sendCustomerMessage = useCallback(
+    ({ customerKey, customerName, channel, subject = '', body }) => {
+      const entry = {
+        id: `msg-${Date.now()}`,
+        customerKey,
+        customerName,
+        channel,
+        subject: subject.trim(),
+        body: body.trim(),
+        sentAt: formatTimestamp(),
+        status: 'Logged',
+      };
+      setCustomerMessages((prev) => [entry, ...prev]);
+      showToast(`Message logged for ${customerName} (${channel})`);
+      return entry;
+    },
+    [showToast]
+  );
+
   // Derived cart totals
   const cartSummary = useMemo(() => {
     const itemCount = cart.reduce((sum, i) => sum + i.qty, 0);
@@ -437,57 +945,131 @@ export function StoreProvider({ children }) {
   }, [cart, appliedCoupon]);
 
   const wishlistProducts = useMemo(
-    () => wishlist.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean),
-    [wishlist]
+    () => wishlist.map((id) => products.find((p) => p.id === id)).filter(Boolean),
+    [wishlist, products]
   );
 
-  const value = {
-    cart,
-    cartSummary,
-    addToCart,
-    updateCartQty,
-    removeFromCart,
-    clearCart,
-    wishlist,
-    wishlistProducts,
-    toggleWishlist,
-    appliedCoupon,
-    applyCouponCode,
-    removeCoupon,
-    copyCoupon,
-    coupons,
-    toggleCouponActive,
-    createCoupon,
-    orders,
-    placeOrder,
-    updateOrderStatus,
-    reviews,
-    addReview,
-    inventory,
-    adjustInventory,
-    addresses,
-    addAddress,
-    setDefaultAddress,
-    deleteAddress,
-    subscriptions,
-    toggleSubscriptionStatus,
-    skipNextSubscription,
-    addSubscriptionPlan,
-    recentSearches,
-    addRecentSearch,
-    recentlyViewed,
-    markRecentlyViewed,
-    isCartOpen,
-    setIsCartOpen,
-    isWishlistOpen,
-    setIsWishlistOpen,
-    quickView,
-    setQuickView,
-    reviewModalProduct,
-    setReviewModalProduct,
-    toast,
-    showToast,
-  };
+  const value = useMemo(
+    () => ({
+      cart,
+      cartSummary,
+      addToCart,
+      updateCartQty,
+      removeFromCart,
+      clearCart,
+      wishlist,
+      wishlistProducts,
+      toggleWishlist,
+      appliedCoupon,
+      applyCouponCode,
+      removeCoupon,
+      copyCoupon,
+      coupons,
+      toggleCouponActive,
+      createCoupon,
+      orders,
+      placeOrder,
+      updateOrderStatus,
+      updateOrderDispatch,
+      reviews,
+      addReview,
+      inventory,
+      adjustInventory,
+      createInventoryItem,
+      updateInventoryItem,
+      deleteInventoryItem,
+      products,
+      createProduct,
+      updateProduct,
+      toggleProductStock,
+      deleteProduct,
+      categories,
+      createCategory,
+      updateCategory,
+      toggleCategoryActive,
+      deleteCategory,
+      addresses,
+      addAddress,
+      setDefaultAddress,
+      deleteAddress,
+      subscriptions,
+      toggleSubscriptionStatus,
+      skipNextSubscription,
+      addSubscriptionPlan,
+      recentSearches,
+      addRecentSearch,
+      recentlyViewed,
+      markRecentlyViewed,
+      customerMessages,
+      sendCustomerMessage,
+      isCartOpen,
+      setIsCartOpen,
+      isWishlistOpen,
+      setIsWishlistOpen,
+      reviewModalProduct,
+      setReviewModalProduct,
+      toast,
+      showToast,
+    }),
+    [
+      cart,
+      cartSummary,
+      addToCart,
+      updateCartQty,
+      removeFromCart,
+      clearCart,
+      wishlist,
+      wishlistProducts,
+      toggleWishlist,
+      appliedCoupon,
+      applyCouponCode,
+      removeCoupon,
+      copyCoupon,
+      coupons,
+      toggleCouponActive,
+      createCoupon,
+      orders,
+      placeOrder,
+      updateOrderStatus,
+      updateOrderDispatch,
+      reviews,
+      addReview,
+      inventory,
+      adjustInventory,
+      createInventoryItem,
+      updateInventoryItem,
+      deleteInventoryItem,
+      products,
+      createProduct,
+      updateProduct,
+      toggleProductStock,
+      deleteProduct,
+      categories,
+      createCategory,
+      updateCategory,
+      toggleCategoryActive,
+      deleteCategory,
+      addresses,
+      addAddress,
+      setDefaultAddress,
+      deleteAddress,
+      subscriptions,
+      toggleSubscriptionStatus,
+      skipNextSubscription,
+      addSubscriptionPlan,
+      recentSearches,
+      addRecentSearch,
+      recentlyViewed,
+      markRecentlyViewed,
+      customerMessages,
+      sendCustomerMessage,
+      isCartOpen,
+      isWishlistOpen,
+      reviewModalProduct,
+      toast,
+      showToast,
+    ]
+  );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

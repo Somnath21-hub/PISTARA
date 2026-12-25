@@ -22,7 +22,7 @@ export default function Toast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:right-auto sm:left-5 z-50 bg-light-inverse-surface text-light-inverse-on-surface px-4 py-3 rounded shadow-xl flex items-center gap-2.5 text-body-sm max-w-sm border border-gold-accent/30 animate-fade-in"
+      className="fixed bottom-20 lg:bottom-5 left-4 z-50 bg-light-inverse-surface text-light-inverse-on-surface px-4 py-3 rounded shadow-xl flex items-center gap-2.5 text-body-sm max-w-[calc(100vw-8.5rem)] sm:max-w-sm border border-gold-accent/30 animate-fade-in"
     >
       <Icon name={iconName} className={`text-title-md shrink-0 ${iconColor}`} />
       <span>{toast.message}</span>

@@ -21,9 +21,9 @@ export default function Footer() {
         {/* Newsletter Strip */}
         <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 lg:p-8 mb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-6">
-            <h3 className="font-headline text-headline-md text-light-on-surface">
+            <h2 className="font-headline text-headline-md text-light-on-surface">
               Join the Pistara Table
-            </h3>
+            </h2>
             <p className="text-body-md text-light-on-surface-variant mt-1">
               Get ₹150 off your first order, seasonal harvest alerts, and early Diwali hamper access.
             </p>
@@ -32,6 +32,8 @@ export default function Footer() {
             <input
               type="email"
               required
+              autoComplete="email"
+              aria-label="Email address for newsletter"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email address"
@@ -68,33 +70,33 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-title-sm text-light-on-surface mb-3 font-semibold">Shop &amp; Gifting</h4>
+            <h3 className="text-title-sm text-light-on-surface mb-3 font-semibold">Shop &amp; Gifting</h3>
             <ul className="flex flex-col gap-2 text-body-sm text-light-on-surface-variant">
-              <li><Link to="/shop" className="hover:text-light-primary">Shop All</Link></li>
-              <li><Link to="/#hampers" className="hover:text-light-primary">Corporate Gifting</Link></li>
-              <li><Link to="/build-box" className="hover:text-light-primary">Build Your Own Box</Link></li>
-              <li><Link to="/#offers" className="hover:text-light-primary">Exclusive Coupons</Link></li>
-              <li><Link to="/track-order" className="hover:text-light-primary">Track Order</Link></li>
+              <li><Link to="/shop" className="hover:text-light-primary transition-colors">Shop All</Link></li>
+              <li><Link to="/#hampers" className="hover:text-light-primary transition-colors">Corporate Gifting</Link></li>
+              <li><Link to="/build-box" className="hover:text-light-primary transition-colors">Build Your Own Box</Link></li>
+              <li><Link to="/#offers" className="hover:text-light-primary transition-colors">Exclusive Coupons</Link></li>
+              <li><Link to="/account" className="hover:text-light-primary transition-colors">My Orders</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-title-sm text-light-on-surface mb-3 font-semibold">Customer Care</h4>
+            <h3 className="text-title-sm text-light-on-surface mb-3 font-semibold">Customer Care</h3>
             <ul className="flex flex-col gap-2 text-body-sm text-light-on-surface-variant">
-              <li><Link to="/account" className="hover:text-light-primary">My Account</Link></li>
-              <li><Link to="/#why-us" className="hover:text-light-primary">About Us</Link></li>
-              <li><Link to="/admin" className="hover:text-light-primary">Merchant Console</Link></li>
-              <li><button type="button" onClick={() => showToast('Email us anytime at care@pistara.in')} className="hover:text-light-primary text-left">Customer Support</button></li>
+              <li><Link to="/account" className="hover:text-light-primary transition-colors">My Account</Link></li>
+              <li><Link to="/#why-us" className="hover:text-light-primary transition-colors">About Us</Link></li>
+              <li><Link to="/admin" className="hover:text-light-primary transition-colors">Merchant Console</Link></li>
+              <li><button type="button" onClick={() => showToast('Email us anytime at care@pistara.in')} className="hover:text-light-primary transition-colors text-left">Customer Support</button></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-title-sm text-light-on-surface mb-3 font-semibold">Policies</h4>
+            <h3 className="text-title-sm text-light-on-surface mb-3 font-semibold">Policies</h3>
             <ul className="flex flex-col gap-2 text-body-sm text-light-on-surface-variant">
-              <li><button type="button" onClick={() => showToast('Free Pan-India shipping on orders above ₹999.')} className="hover:text-light-primary text-left">Shipping Policy</button></li>
-              <li><button type="button" onClick={() => showToast('Easy 7-day freshness replacement guarantee.')} className="hover:text-light-primary text-left">Return &amp; Refund Policy</button></li>
-              <li><button type="button" onClick={() => showToast('Your data is 256-bit encrypted & never sold.')} className="hover:text-light-primary text-left">Privacy Policy</button></li>
-              <li><button type="button" onClick={() => showToast('All prices are inclusive of applicable GST.')} className="hover:text-light-primary text-left">Terms &amp; Conditions</button></li>
+              <li><button type="button" onClick={() => showToast('Free Pan-India shipping on orders above ₹999.')} className="hover:text-light-primary transition-colors text-left">Shipping Policy</button></li>
+              <li><button type="button" onClick={() => showToast('Easy 7-day freshness replacement guarantee.')} className="hover:text-light-primary transition-colors text-left">Return &amp; Refund Policy</button></li>
+              <li><button type="button" onClick={() => showToast('Your data is 256-bit encrypted & never sold.')} className="hover:text-light-primary transition-colors text-left">Privacy Policy</button></li>
+              <li><button type="button" onClick={() => showToast('All prices are inclusive of applicable GST.')} className="hover:text-light-primary transition-colors text-left">Terms &amp; Conditions</button></li>
             </ul>
           </div>
         </div>

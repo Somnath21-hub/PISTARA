@@ -1,34 +1,42 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS } from '../data/catalog';
+import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 
 export default function ReviewModal() {
-  const { reviewModalProduct, setReviewModalProduct, addReview } = useStore();
+  const { products, reviewModalProduct, setReviewModalProduct, addReview } = useStore();
   const [author, setAuthor] = useState('');
   const [city, setCity] = useState('');
   const [rating, setRating] = useState(5);
+  const [title, setTitle] = useState('');
   const [productId, setProductId] = useState('mamra');
   const [text, setText] = useState('');
+  const closeBtnRef = useRef(null);
 
   useEffect(() => {
     if (reviewModalProduct) {
       setProductId(reviewModalProduct.product?.id || 'mamra');
       setRating(5);
+      setTitle('');
       setText('');
     }
   }, [reviewModalProduct]);
+
+  const closeModal = useCallback(() => setReviewModalProduct(null), [setReviewModalProduct]);
+  useDialogBehavior(Boolean(reviewModalProduct), closeModal, closeBtnRef);
 
   if (!reviewModalProduct) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!author.trim() || !text.trim()) return;
-    const prod = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
+    const prod = products.find((p) => p.id === productId) || products[0];
+    if (!prod) return;
     addReview({
       author: author.trim(),
       city: city.trim() || 'India',
       rating,
+      title: title.trim(),
       text: text.trim(),
       productId: prod.id,
       productLabel: prod.name,
@@ -36,6 +44,7 @@ export default function ReviewModal() {
     });
     setAuthor('');
     setCity('');
+    setTitle('');
     setText('');
     setReviewModalProduct(null);
   };
@@ -52,6 +61,7 @@ export default function ReviewModal() {
     >
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg max-w-lg w-full p-6 shadow-2xl relative">
         <button
+          ref={closeBtnRef}
           type="button"
           onClick={() => setReviewModalProduct(null)}
           aria-label="Close review modal"
@@ -97,7 +107,7 @@ export default function ReviewModal() {
               onChange={(e) => setProductId(e.target.value)}
               className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary"
             >
-              {PRODUCTS.map((p) => (
+              {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
@@ -114,6 +124,7 @@ export default function ReviewModal() {
                   type="button"
                   onClick={() => setRating(star)}
                   aria-label={`Rate ${star} stars`}
+                  aria-pressed={star === rating}
                   className={`p-1 ${star <= rating ? 'text-gold-accent' : 'text-light-outline-variant'}`}
                 >
                   <Icon name="star" filled={star <= rating} className="text-headline-sm" />
@@ -121,6 +132,18 @@ export default function ReviewModal() {
               ))}
             </div>
           </div>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-label-md text-light-on-surface">Review Headline</span>
+            <input
+              type="text"
+              value={title}
+              maxLength={80}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Fresh, crunchy & great packaging"
+              className="rounded border border-light-outline-variant px-3 py-2 text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+            />
+          </label>
 
           <label className="flex flex-col gap-1">
             <span className="text-label-md text-light-on-surface">Your Review *</span>

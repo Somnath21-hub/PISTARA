@@ -1,7 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS, formatINR } from '../data/catalog';
+import { formatINR } from '../data/catalog';
+import { getPackPricePair } from '../utils/productPrices';
+import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 import BrandLogo from './BrandLogo';
 
@@ -11,6 +13,7 @@ export default function Header() {
   const {
     cartSummary,
     wishlist,
+    products,
     setIsCartOpen,
     setIsWishlistOpen,
     addRecentSearch,
@@ -23,6 +26,7 @@ export default function Header() {
   const [searchVal, setSearchVal] = useState('');
   const megaRef = useRef(null);
   const searchInputRef = useRef(null);
+  const mobileCloseRef = useRef(null);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -39,6 +43,21 @@ export default function Header() {
       searchInputRef.current.focus();
     }
   }, [searchOpen]);
+
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  useDialogBehavior(mobileOpen, closeMobile, mobileCloseRef);
+
+  useEffect(() => {
+    if (!megaOpen && !searchOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMegaOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [megaOpen, searchOpen]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -62,22 +81,23 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant shadow-sm">
+      <header className="sticky top-0 z-40 bg-light-surface/95 backdrop-blur-sm border-b border-light-outline-variant shadow-sm">
         <div className="max-w-[1280px] mx-auto px-4 lg:px-6 h-20 flex items-center justify-between gap-2 lg:gap-4 min-w-0">
           {/* Mobile Menu Button */}
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
-            className="lg:hidden inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-full border border-light-outline-variant text-light-on-surface hover:border-light-primary"
+            aria-expanded={mobileOpen}
+            className="lg:hidden inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full border border-light-outline-variant text-light-on-surface hover:border-light-primary"
           >
             <Icon name="menu" />
           </button>
 
           {/* Brand Crest & Wordmark */}
-          <Link to="/" className="flex items-center gap-2.5 shrink-0 group min-w-0">
-            <BrandLogo variant="mark" className="w-10 h-10 sm:w-11 sm:h-11" />
-            <span className="font-headline text-headline-sm text-light-primary leading-none tracking-tight whitespace-nowrap">
+          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0 group min-w-0">
+            <BrandLogo variant="mark" className="w-9 h-9 sm:w-11 sm:h-11" />
+            <span className="font-headline text-title-lg sm:text-headline-sm text-light-primary leading-none tracking-tight whitespace-nowrap">
               Pistara
             </span>
           </Link>
@@ -154,22 +174,25 @@ export default function Header() {
                       Popular Packs
                     </h4>
                     <div className="flex flex-col gap-2.5">
-                      {PRODUCTS.slice(0, 2).map((p) => (
-                        <Link
-                          key={p.id}
-                          to={`/product/${p.slug}`}
-                          onClick={() => setMegaOpen(false)}
-                          className="flex items-center gap-3 p-2 rounded hover:bg-light-surface-container-low"
-                        >
-                          <img src={p.image} alt={p.name} className="w-12 h-12 rounded object-cover" />
-                          <div className="min-w-0">
-                            <p className="text-title-sm text-light-on-surface truncate">{p.name}</p>
-                            <p className="text-body-sm text-light-primary tabular-nums">
-                              {formatINR(p.prices['250g'][0])} · 250g
-                            </p>
-                          </div>
-                        </Link>
-                      ))}
+                      {products.slice(0, 2).map((p) => {
+                        const { packSize, price } = getPackPricePair(p);
+                        return (
+                          <Link
+                            key={p.id}
+                            to={`/product/${p.slug}`}
+                            onClick={() => setMegaOpen(false)}
+                            className="flex items-center gap-3 p-2 rounded hover:bg-light-surface-container-low"
+                          >
+                            <img src={p.image} alt={p.name} width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 rounded object-cover" />
+                            <div className="min-w-0">
+                              <p className="text-title-sm text-light-on-surface truncate">{p.name}</p>
+                              <p className="text-body-sm text-light-primary tabular-nums">
+                                {formatINR(price)} · {packSize}
+                              </p>
+                            </div>
+                          </Link>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -184,8 +207,12 @@ export default function Header() {
                       </p>
                     </div>
                     <img
-                      src="/images/hamper-royal.png"
+                      src="/images/hamper-royal.webp"
                       alt="Royal Hamper"
+                      width={960}
+                      height={717}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-24 object-cover rounded-sm"
                     />
                     <Link
@@ -230,6 +257,7 @@ export default function Header() {
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Search products"
+              aria-expanded={searchOpen}
               className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-light-surface-container-low text-light-on-surface transition-colors duration-state-change"
             >
               <Icon name="search" className="text-title-lg" />
@@ -244,23 +272,23 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setIsWishlistOpen(true)}
-              aria-label="Wishlist"
+              aria-label={`Wishlist (${wishlist.length} items)`}
               className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-light-surface-container-low text-light-on-surface transition-colors duration-state-change"
             >
               <Icon name="favorite" className="text-title-lg" />
-              <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-light-secondary text-light-on-secondary text-[10px] font-semibold flex items-center justify-center tabular-nums">
+              <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-light-secondary text-light-on-secondary text-[10px] font-semibold flex items-center justify-center tabular-nums">
                 {wishlist.length}
               </span>
             </button>
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
-              aria-label="Open Shopping Cart"
-              className="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change shrink-0"
+              aria-label={`Open shopping cart (${cartSummary.itemCount} items)`}
+              className="relative inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change shrink-0"
             >
               <Icon name="shopping_bag" className="text-title-md" />
               <span className="hidden sm:inline text-label-md">Cart</span>
-              <span className="min-w-5 h-5 px-1 rounded-full bg-gold-accent text-light-primary font-semibold text-label-sm flex items-center justify-center tabular-nums">
+              <span aria-hidden="true" className="min-w-5 h-5 px-1 rounded-full bg-gold-accent text-light-primary font-semibold text-label-sm flex items-center justify-center tabular-nums">
                 {cartSummary.itemCount}
               </span>
             </button>
@@ -282,6 +310,7 @@ export default function Header() {
                     type="search"
                     value={searchVal}
                     onChange={(e) => setSearchVal(e.target.value)}
+                    aria-label="Search products"
                     placeholder="Search Kashmiri Mamra almonds, saffron cashews, dates..."
                     className="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant pl-11 pr-10 py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                   />
@@ -338,6 +367,7 @@ export default function Header() {
                   <span className="font-headline text-headline-sm text-light-primary">Pistara</span>
                 </div>
                 <button
+                  ref={mobileCloseRef}
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close menu"
@@ -365,11 +395,8 @@ export default function Header() {
                 <Link to="/build-box" onClick={() => setMobileOpen(false)} className="text-light-secondary font-semibold">
                   Build Your Box
                 </Link>
-                <Link to="/track-order" onClick={() => setMobileOpen(false)} className="hover:text-light-primary">
-                  Track Order
-                </Link>
                 <Link to="/account" onClick={() => setMobileOpen(false)} className="hover:text-light-primary">
-                  My Account
+                  My Orders &amp; Account
                 </Link>
                 <Link to="/admin" onClick={() => setMobileOpen(false)} className="hover:text-light-primary">
                   Merchant Console

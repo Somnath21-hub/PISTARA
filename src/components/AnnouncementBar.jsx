@@ -54,8 +54,8 @@ export default function AnnouncementBar({ variant = 'default' }) {
             <span className="font-semibold underline">PISTARA30</span>
           </span>
           <span className="text-light-on-primary/40">|</span>
-          <Link to="/track-order" className="hover:text-gold-accent transition-colors duration-state-change">
-            Track Order
+          <Link to="/account" className="hover:text-gold-accent transition-colors duration-state-change">
+            My Orders
           </Link>
         </div>
       </div>
