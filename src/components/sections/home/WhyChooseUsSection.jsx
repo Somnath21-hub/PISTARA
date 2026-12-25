@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Icon from '../../Icon';
 import SectionHeading from '../../SectionHeading';
 import { TRUST_PILLARS } from '../../../data/catalog';
@@ -27,6 +28,15 @@ export default function WhyChooseUsSection() {
               <p className="text-body-sm text-light-on-surface-variant">{pillar.desc}</p>
             </div>
           ))}
+        </div>
+        <div className="mt-8 text-center">
+          <Link
+            to="/about"
+            className="inline-flex items-center gap-1.5 text-label-lg text-light-primary font-semibold hover:underline"
+          >
+            Read Our Full Orchard-to-Table Story
+            <Icon name="arrow_forward" className="text-title-sm" />
+          </Link>
         </div>
       </div>
     </section>

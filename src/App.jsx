@@ -25,6 +25,15 @@ const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 const AdminCatalogFormPage = lazy(() => import('./pages/AdminCatalogFormPage'));
 const AdminCategoriesPage = lazy(() => import('./pages/AdminCategoriesPage'));
 const AdminCouponsPage = lazy(() => import('./pages/AdminCouponsPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const CorporateGiftingPage = lazy(() => import('./pages/CorporateGiftingPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const ShippingPolicyPage = lazy(() => import('./pages/ShippingPolicyPage'));
+const RefundPolicyPage = lazy(() => import('./pages/RefundPolicyPage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PageLoader() {
   return (
@@ -55,6 +64,15 @@ export default function App() {
           <Route path="/track-order" element={<Navigate to="/account" replace />} />
           <Route path="/track-order/:orderId" element={<Navigate to="/account" replace />} />
           <Route path="/account" element={<CustomerAccountPage />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/register" element={<AuthPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/corporate-gifting" element={<CorporateGiftingPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/shipping-policy" element={<ShippingPolicyPage />} />
+          <Route path="/refund-policy" element={<RefundPolicyPage />} />
           <Route path="/admin" element={<MerchantAdminPage />} />
           <Route path="/admin/orders" element={<AdminOrdersPage />} />
           <Route path="/admin/orders/:orderId" element={<AdminOrderDetailPage />} />
@@ -70,7 +88,7 @@ export default function App() {
           <Route path="/admin/inventory/:invId" element={<AdminInventoryDetailPage />} />
           <Route path="/admin/inventory/:invId/edit" element={<AdminInventoryFormPage />} />
           <Route path="/admin/coupons" element={<AdminCouponsPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
 

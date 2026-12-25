@@ -117,6 +117,26 @@ export default function CheckoutSummarySection({
           <span>{formatINR(finalPayable)}</span>
         </div>
       </div>
+
+      <p className="text-body-sm text-light-on-surface-variant mt-4 leading-relaxed">
+        By placing your order, you agree to our{' '}
+        <Link to="/terms" className="text-light-primary hover:underline">
+          Terms
+        </Link>
+        ,{' '}
+        <Link to="/privacy-policy" className="text-light-primary hover:underline">
+          Privacy Policy
+        </Link>
+        ,{' '}
+        <Link to="/shipping-policy" className="text-light-primary hover:underline">
+          Shipping Policy
+        </Link>
+        , and{' '}
+        <Link to="/refund-policy" className="text-light-primary hover:underline">
+          Return &amp; Refund Policy
+        </Link>
+        .
+      </p>
     </aside>
   );
 }
