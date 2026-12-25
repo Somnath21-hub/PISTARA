@@ -75,7 +75,6 @@ export default function Footer() {
               <li><Link to="/shop" className="hover:text-light-primary transition-colors">Shop All</Link></li>
               <li><Link to="/corporate-gifting" className="hover:text-light-primary transition-colors">Corporate Gifting</Link></li>
               <li><Link to="/build-box" className="hover:text-light-primary transition-colors">Build Your Own Box</Link></li>
-              <li><Link to="/#offers" className="hover:text-light-primary transition-colors">Exclusive Coupons</Link></li>
               <li><Link to="/account" className="hover:text-light-primary transition-colors">My Orders</Link></li>
             </ul>
           </div>

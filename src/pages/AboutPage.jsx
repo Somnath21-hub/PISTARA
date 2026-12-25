@@ -36,6 +36,27 @@ const ORIGINS = [
   { region: 'Jordan Valley', harvest: 'Plump Royal Medjool Dates' },
 ];
 
+const TEAM = [
+  {
+    name: 'Aarav Kulkarni',
+    role: 'Founder & Head of Orchard Sourcing',
+    avatar: '/images/avatar-m1.svg',
+    bio: 'Spends every harvest season visiting partner growers in Pampore and Goa to grade raw lots at source before they enter cold storage.',
+  },
+  {
+    name: 'Meera Nair',
+    role: 'Co-Founder & Quality Assurance Lead',
+    avatar: '/images/avatar-f1.svg',
+    bio: 'Food technologist overseeing our 18°C cold-chain rooms, moisture testing, and nitrogen-flushed cleanroom packaging in Mumbai.',
+  },
+  {
+    name: 'Kabir Malhotra',
+    role: 'Head of Roasting & Festive Gifting',
+    avatar: '/images/avatar-m2.svg',
+    bio: 'Crafts Pistara’s small-batch saffron, black-pepper, and Himalayan salt roasts alongside bespoke corporate & wedding hampers.',
+  },
+];
+
 export default function AboutPage() {
   return (
     <StoreLayout>
@@ -134,26 +155,43 @@ export default function AboutPage() {
           ))}
         </div>
 
-        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 lg:p-10">
-          {/* Trust Stats Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
-          {[
-            { value: '19,000+', label: 'Indian PIN Codes Served' },
-            { value: '18°C', label: 'Cold-Chain Storage' },
-            { value: 'Weekly', label: 'Small-Batch Packing' },
-            { value: '7-Day', label: 'Freshness Guarantee' },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-5 text-center"
-            >
-              <p className="font-headline text-headline-md text-light-primary">{stat.value}</p>
-              <p className="text-body-sm text-light-on-surface-variant mt-1">{stat.label}</p>
-            </div>
-          ))}
+        {/* People Behind Pistara */}
+        <div className="mb-12">
+          <SectionHeading
+            eyebrow="Leadership & Craft"
+            title="The People Behind Pistara"
+            subtitle="A small, hands-on team of orchard buyers, food technologists, and gifting specialists."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {TEAM.map((member) => (
+              <div
+                key={member.name}
+                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4"
+              >
+                <div className="flex items-center gap-4">
+                  <img
+                    src={member.avatar}
+                    alt={member.name}
+                    width={56}
+                    height={56}
+                    className="w-14 h-14 rounded-full border border-light-outline-variant bg-light-surface-container-low shrink-0"
+                  />
+                  <div>
+                    <h3 className="text-title-md font-semibold text-light-on-surface">{member.name}</h3>
+                    <p className="text-label-md text-light-secondary">{member.role}</p>
+                  </div>
+                </div>
+                <p className="text-body-sm text-light-on-surface-variant leading-relaxed">
+                  {member.bio}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <SectionHeading
+        {/* Traceable Sourcing */}
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 lg:p-10 mb-12">
+          <SectionHeading
             eyebrow="Traceable Sourcing"
             title="Where We Source From"
             className="mb-6"
@@ -171,6 +209,36 @@ export default function AboutPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Quality, Compliance & Company Info */}
+        <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="text-label-sm text-light-secondary uppercase tracking-widest font-semibold">
+              Compliance &amp; Transparency
+            </span>
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
+              Pistara Foods Pvt. Ltd. · FSSAI-Certified Cleanroom Packing
+            </h2>
+            <p className="text-body-sm text-light-on-surface-variant leading-relaxed">
+              Every batch undergoes lab screening for moisture, aflatoxin, and kernel integrity at
+              our Lower Parel, Mumbai facility (400013), backed by our 7-Day Freshness Guarantee.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Link
+              to="/contact"
+              className="bg-light-primary text-light-on-primary px-5 py-2.5 rounded text-label-lg hover:bg-light-primary-container transition-colors"
+            >
+              Contact Us
+            </Link>
+            <Link
+              to="/corporate-gifting"
+              className="border border-light-outline-variant bg-light-surface px-5 py-2.5 rounded text-label-lg text-light-on-surface hover:border-light-primary transition-colors"
+            >
+              Corporate Gifting
+            </Link>
           </div>
         </div>
       </section>

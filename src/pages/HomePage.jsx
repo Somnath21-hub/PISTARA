@@ -1,27 +1,19 @@
 import React from 'react';
 import StoreLayout from '../components/StoreLayout';
 import SEOHead from '../components/SEOHead';
-import HomeBoxBuilder from '../components/HomeBoxBuilder';
 import HeroSection from '../components/sections/home/HeroSection';
 import CategorySection from '../components/sections/home/CategorySection';
 import BestsellersSection from '../components/sections/home/BestsellersSection';
-import OffersSection from '../components/sections/home/OffersSection';
-import WhyChooseUsSection from '../components/sections/home/WhyChooseUsSection';
 import HampersSection from '../components/sections/home/HampersSection';
 import ReviewsSection from '../components/sections/home/ReviewsSection';
-import SubscriptionSection from '../components/sections/home/SubscriptionSection';
 import { useStore } from '../context/StoreContext';
 
 export default function HomePage() {
   const {
     products,
-    coupons,
-    copyCoupon,
-    applyCouponCode,
     addToCart,
     reviews,
     setReviewModalProduct,
-    addSubscriptionPlan,
   } = useStore();
 
   return (
@@ -35,21 +27,10 @@ export default function HomePage() {
       <HeroSection />
       <CategorySection />
       <BestsellersSection />
-      <OffersSection
-        coupons={coupons}
-        onCopyCoupon={copyCoupon}
-        onApplyCoupon={applyCouponCode}
-      />
-      <WhyChooseUsSection />
-      <HomeBoxBuilder />
       <HampersSection onAddToCart={addToCart} />
       <ReviewsSection
         reviews={reviews}
         onWriteReview={() => setReviewModalProduct({ open: true, product: products[0] || null })}
-      />
-      <SubscriptionSection
-        onStartSubscription={addSubscriptionPlan}
-        onRepeatLast={addToCart}
       />
     </StoreLayout>
   );
