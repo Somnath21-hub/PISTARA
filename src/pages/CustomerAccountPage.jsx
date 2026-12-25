@@ -213,19 +213,18 @@ export default function CustomerAccountPage() {
                             <p className="text-body-sm text-light-on-surface-variant tabular-nums">
                               Paid {formatINR(ord.total)} via Cashfree {ord.paymentMethod}
                             </p>
+                            {ord.awb && (
+                              <p className="text-label-sm text-light-on-surface-variant mt-0.5 tabular-nums">
+                                {ord.courier} · AWB {ord.awb} · <span className="text-success font-medium">{ord.eta}</span>
+                              </p>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-2.5 shrink-0">
-                          <Link
-                            to={`/track-order/${ord.id}`}
-                            className="px-4 py-2 rounded bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container"
-                          >
-                            Track Live
-                          </Link>
                           <button
                             type="button"
                             onClick={() => handleReorder(ord)}
-                            className="px-4 py-2 rounded border border-light-outline-variant text-label-md hover:border-light-primary"
+                            className="px-4 py-2 rounded bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container"
                           >
                             {isDelivered ? '1-Click Reorder' : 'Reorder'}
                           </button>

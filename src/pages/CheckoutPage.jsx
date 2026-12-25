@@ -440,10 +440,10 @@ export default function CheckoutPage() {
                       </p>
                     </div>
                     <Link
-                      to={`/track-order/${paymentState.orderId}`}
+                      to="/account"
                       className="px-4 py-2 rounded bg-light-primary text-light-on-primary text-label-md whitespace-nowrap text-center hover:bg-light-primary-container"
                     >
-                      Track Order →
+                      View Orders →
                     </Link>
                   </div>
                 )}

@@ -325,6 +325,34 @@ export function StoreProvider({ children }) {
     [showToast]
   );
 
+  const updateOrderDispatch = useCallback(
+    (orderId, { adminStatus, courier, awb, eta, deliveryOutcome, deliveryNote }) => {
+      const mapFulfillment = {
+        Packing: 'Hand-Packed',
+        Dispatched: 'In Transit',
+        Delivered: deliveryOutcome === 'failed' ? 'Delivery Failed' : 'Delivered',
+      };
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                adminStatus: adminStatus || o.adminStatus,
+                fulfillmentStatus: mapFulfillment[adminStatus || o.adminStatus] || o.fulfillmentStatus,
+                courier: courier !== undefined ? courier.trim() || o.courier : o.courier,
+                awb: awb !== undefined ? awb.trim() || o.awb : o.awb,
+                eta: eta !== undefined ? eta.trim() || o.eta : o.eta,
+                deliveryOutcome: deliveryOutcome !== undefined ? deliveryOutcome : o.deliveryOutcome,
+                deliveryNote: deliveryNote !== undefined ? deliveryNote.trim() : o.deliveryNote,
+              }
+            : o
+        )
+      );
+      showToast(`Order #${orderId} updated`);
+    },
+    [showToast]
+  );
+
   const addReview = useCallback(
     ({ author, city, rating, title, text, productId, productLabel, productImage, packSize }) => {
       const newRev = {
@@ -514,6 +542,7 @@ export function StoreProvider({ children }) {
       orders,
       placeOrder,
       updateOrderStatus,
+      updateOrderDispatch,
       reviews,
       addReview,
       inventory,
@@ -559,6 +588,7 @@ export function StoreProvider({ children }) {
       orders,
       placeOrder,
       updateOrderStatus,
+      updateOrderDispatch,
       reviews,
       addReview,
       inventory,

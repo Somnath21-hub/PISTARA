@@ -3,6 +3,5 @@ Allow: /
 Disallow: /admin
 Disallow: /checkout
 Disallow: /account
-Disallow: /track-order
 
 Sitemap: https://pistara.in/sitemap.xml

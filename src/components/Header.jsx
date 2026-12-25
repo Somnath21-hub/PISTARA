@@ -398,11 +398,8 @@ export default function Header() {
                 <Link to="/build-box" onClick={() => setMobileOpen(false)} className="text-light-secondary font-semibold">
                   Build Your Box
                 </Link>
-                <Link to="/track-order" onClick={() => setMobileOpen(false)} className="hover:text-light-primary">
-                  Track Order
-                </Link>
                 <Link to="/account" onClick={() => setMobileOpen(false)} className="hover:text-light-primary">
-                  My Account
+                  My Orders &amp; Account
                 </Link>
                 <Link to="/admin" onClick={() => setMobileOpen(false)} className="hover:text-light-primary">
                   Merchant Console
