@@ -1,14 +1,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
-import ProductCard from '../components/ProductCard';
-import Pagination from '../components/Pagination';
 import Breadcrumb from '../components/Breadcrumb';
 import Icon from '../components/Icon';
 import usePagination from '../hooks/usePagination';
 import SEOHead from '../components/SEOHead';
+import ShopFiltersPanel from '../components/sections/shop/ShopFiltersPanel';
+import ShopResultsSection from '../components/sections/shop/ShopResultsSection';
+import RecentlyViewedSection from '../components/sections/shop/RecentlyViewedSection';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS, formatINR } from '../data/catalog';
+import { PRODUCTS } from '../data/catalog';
 
 const CATEGORY_OPTIONS = [
   { value: 'almonds', label: 'Almonds' },
@@ -19,6 +20,7 @@ const CATEGORY_OPTIONS = [
 ];
 
 const ALL_CAT_VALUES = CATEGORY_OPTIONS.map((c) => c.value);
+const PAGE_SIZE = 6;
 
 export default function ShopAllPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -38,7 +40,6 @@ export default function ShopAllPage() {
   const [sortBy, setSortBy] = useState('popular');
   const [viewMode, setViewMode] = useState('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const PAGE_SIZE = 6;
 
   // Sync URL query param changes (including clearing filters on /shop)
   useEffect(() => {
@@ -105,94 +106,6 @@ export default function ShopAllPage() {
     [recentlyViewed]
   );
 
-  const FilterPanel = (
-    <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-6">
-      <div>
-        <h2 className="text-title-md text-light-on-surface mb-3 font-semibold">Category</h2>
-        <div className="flex flex-col gap-2.5 text-body-sm">
-          {CATEGORY_OPTIONS.map((opt) => (
-            <label key={opt.value} className="flex items-center gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={selectedCats.includes(opt.value)}
-                onChange={() => toggleCategory(opt.value)}
-                className="w-4 h-4 rounded border-light-outline-variant accent-light-primary"
-              />
-              <span>{opt.label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      <div className="border-t border-light-outline-variant pt-5">
-        <h2 className="text-title-md text-light-on-surface mb-3 font-semibold">
-          Max Price: <span className="text-light-primary tabular-nums">{formatINR(maxPrice)}</span>
-        </h2>
-        <input
-          type="range"
-          aria-label="Maximum price filter"
-          min={250}
-          max={1500}
-          step={50}
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-light-primary"
-        />
-        <div className="flex justify-between text-body-sm text-light-on-surface-variant mt-1 tabular-nums">
-          <span>₹250</span>
-          <span>₹1,500</span>
-        </div>
-      </div>
-
-      <div className="border-t border-light-outline-variant pt-5">
-        <h2 className="text-title-md text-light-on-surface mb-3 font-semibold">Pack Weight</h2>
-        <div className="flex flex-wrap gap-2">
-          {['250g', '500g', '1kg'].map((w) => (
-            <button
-              key={w}
-              type="button"
-              aria-pressed={weightBadge === w}
-              onClick={() => setWeightBadge(w)}
-              className={`px-3 py-1 rounded border text-label-md transition-colors ${
-                weightBadge === w
-                  ? 'border-light-primary bg-light-primary text-light-on-primary'
-                  : 'border-light-outline-variant hover:border-light-primary'
-              }`}
-            >
-              {w}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="border-t border-light-outline-variant pt-5">
-        <h2 className="text-title-md text-light-on-surface mb-3 font-semibold">Minimum Rating</h2>
-        <select
-          aria-label="Minimum customer rating"
-          value={minRating}
-          onChange={(e) => setMinRating(Number(e.target.value))}
-          className="w-full rounded border border-light-outline-variant bg-light-surface text-body-sm py-2 px-3 focus:border-light-primary"
-        >
-          <option value={0}>All Ratings</option>
-          <option value={4.8}>4.8★ &amp; above</option>
-          <option value={4.5}>4.5★ &amp; above</option>
-        </select>
-      </div>
-
-      <div className="border-t border-light-outline-variant pt-5">
-        <label className="flex items-center gap-2.5 text-body-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={inStockOnly}
-            onChange={(e) => setInStockOnly(e.target.checked)}
-            className="w-4 h-4 rounded border-light-outline-variant accent-light-primary"
-          />
-          <span>In Stock Only (Ready to Dispatch)</span>
-        </label>
-      </div>
-    </div>
-  );
-
   const shopJsonLd = useMemo(
     () => ({
       '@context': 'https://schema.org',
@@ -203,6 +116,22 @@ export default function ShopAllPage() {
       ],
     }),
     []
+  );
+
+  const filterPanelElement = (
+    <ShopFiltersPanel
+      categoryOptions={CATEGORY_OPTIONS}
+      selectedCats={selectedCats}
+      onToggleCategory={toggleCategory}
+      maxPrice={maxPrice}
+      onMaxPriceChange={setMaxPrice}
+      weightBadge={weightBadge}
+      onWeightBadgeChange={setWeightBadge}
+      minRating={minRating}
+      onMinRatingChange={setMinRating}
+      inStockOnly={inStockOnly}
+      onInStockChange={setInStockOnly}
+    />
   );
 
   return (
@@ -326,95 +255,21 @@ export default function ShopAllPage() {
           </button>
         </div>
 
-        {/* Mobile Filters Collapsible */}
-        {mobileFiltersOpen && <div className="lg:hidden mb-6">{FilterPanel}</div>}
+        {mobileFiltersOpen && <div className="lg:hidden mb-6">{filterPanelElement}</div>}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Desktop Left Sidebar */}
-          <aside className="hidden lg:block lg:col-span-3 sticky top-24">{FilterPanel}</aside>
-
-          {/* Products Area */}
+          <aside className="hidden lg:block lg:col-span-3 sticky top-24">{filterPanelElement}</aside>
           <section className="lg:col-span-9 flex flex-col gap-10">
-            {filteredProducts.length === 0 ? (
-              <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-12 text-center flex flex-col items-center gap-4">
-                <Icon name="search_off" className="text-display-md-mobile text-light-outline" />
-                <div>
-                  <h2 className="font-headline text-headline-sm text-light-on-surface">
-                    No harvests match your filters
-                  </h2>
-                  <p className="text-body-sm text-light-on-surface-variant mt-1">
-                    Try widening your price range or resetting the category checkboxes.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container"
-                >
-                  Reset All Filters
-                </button>
-              </div>
-            ) : viewMode === 'grid' ? (
-              <div className="flex flex-col gap-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
-                  {paginatedProducts.map((p) => (
-                    <ProductCard key={p.id} product={p} layout="grid" />
-                  ))}
-                </div>
-                <Pagination
-                  currentPage={page}
-                  totalItems={filteredProducts.length}
-                  pageSize={PAGE_SIZE}
-                  itemLabel="products"
-                  onPageChange={(next) => {
-                    setPage(next);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="flex flex-col gap-6">
-                <div className="flex flex-col gap-4">
-                  {paginatedProducts.map((p) => (
-                    <ProductCard key={p.id} product={p} layout="list" />
-                  ))}
-                </div>
-                <Pagination
-                  currentPage={page}
-                  totalItems={filteredProducts.length}
-                  pageSize={PAGE_SIZE}
-                  itemLabel="products"
-                  onPageChange={(next) => {
-                    setPage(next);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                />
-              </div>
-            )}
-
-            {/* Recently Viewed Strip */}
-            <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-6">
-              <h2 className="font-headline text-headline-md text-light-on-surface mb-4">
-                Recently Viewed
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {recentViewedProducts.map((p) => (
-                  <Link
-                    key={p.id}
-                    to={`/product/${p.slug}`}
-                    className="flex items-center gap-3 p-3 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors"
-                  >
-                    <img src={p.image} alt={p.name} width={64} height={64} loading="lazy" decoding="async" className="w-16 h-16 rounded object-cover shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-title-sm text-light-on-surface truncate">{p.name}</p>
-                      <p className="text-body-sm text-light-primary tabular-nums">
-                        {formatINR(p.prices['250g'][0])} · 250g
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <ShopResultsSection
+              filteredCount={filteredProducts.length}
+              paginatedProducts={paginatedProducts}
+              viewMode={viewMode}
+              page={page}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+              onResetFilters={resetFilters}
+            />
+            <RecentlyViewedSection products={recentViewedProducts} />
           </section>
         </div>
       </div>

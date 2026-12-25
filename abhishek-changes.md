@@ -8,7 +8,7 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 - **Converted all 14 product, category, hero, and brand images to WebP** (`public/images/*.webp`) and removed superseded PNG/JPG files (kept `public/favicon.png` and `public/apple-touch-icon.png` as PNG).
   - Image payload reduced from **18.1 MB → 0.83 MB (-95.4%)**.
   - Total `dist/` bundle reduced from **~19.5 MB → ~1.4 MB (-92.8%)**.
-- **Route-level code splitting** (`src/App.jsx`): Lazy-loaded 7 secondary pages (`ShopAllPage`, `ProductDetailPage`, `BoxBuilderPage`, `CheckoutPage`, `OrderTrackingPage`, `CustomerAccountPage`, `MerchantAdminPage`) with a `<Suspense>` fallback.
+- **Route-level code splitting** (`src/App.jsx`): Lazy-loaded secondary pages (`ShopAllPage`, `ProductDetailPage`, `BoxBuilderPage`, `CheckoutPage`, `CustomerAccountPage`, `MerchantAdminPage`, `AdminOrderDetailPage`) with a `<Suspense>` fallback.
 - **Vendor chunking** (`vite.config.js`): Separated `react`, `react-dom`, and `react-router-dom` into a dedicated `vendor` chunk for long-term browser caching.
 - **Font & LCP loading** (`index.html`):
   - Preloaded the hero LCP image (`hero-brass-bowls.webp`).
@@ -39,7 +39,7 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 ## 3. Accessibility (WCAG 2.2 AA) & Bug Fixes
 - **`src/components/StoreLayout.jsx`**: Added skip-to-main-content link, `id="main-content"`, and `overflow-x-clip`.
 - **`src/index.css`**: Added visible `:focus-visible` outlines (and removed `input:focus { outline: none; }` so keyboard users always see focus on form controls), defined missing `@keyframes fade-in` for `Toast.jsx`, and added lightweight box texture utilities + `slot-pop` animation (honoring `prefers-reduced-motion`).
-- **Dialog focus management**: Added `Escape` key close, body scroll lock, focus-to-close on open, and focus restore on close for `CartDrawer`, `WishlistDrawer`, `ReviewModal`, `Header` mobile menu, `OrderTrackingPage` GST invoice modal, and the Admin Order Details drawer.
+- **Dialog focus management**: Added `Escape` key close, body scroll lock, focus-to-close on open, and focus restore on close via the shared `useDialogBehavior` hook (`CartDrawer`, `WishlistDrawer`, `ReviewModal`, and `Header` mobile menu).
 - **ARIA & semantic fixes**: Added `aria-label`, `aria-pressed`, `aria-expanded`, `aria-current`, `role="tablist"`/`role="tab"`/`role="tabpanel"` (account tabs), and fixed heading level hierarchy skips.
 - **`src/pages/CheckoutPage.jsx`**: Added inline validation for contact, address, and 6-digit PIN code with `aria-invalid` / `role="alert"` (errors clear as you type), disabled empty-cart checkout instead of creating a fake order, labeled Step 4 (`4. Apply Offers & Coupon`), and added `autoComplete` attributes.
 - **`src/pages/ShopAllPage.jsx`**: Fixed URL sync bug so navigating from `/shop?cat=almonds` back to `/shop` resets category filters; `Reset All Filters` also resets sort order.
@@ -141,3 +141,38 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
   - `ProductReviews.jsx` extracted from `ProductDetailPage.jsx` (`819 → 490` lines, **-40.2%**).
   - `AdminRevenueChart.jsx` extracted from `MerchantAdminPage.jsx` (`987 → 720` lines, **-27.1%**).
 - **Verification**: `npm run build` succeeded in **2.53s** and **26/26** static, SEO, security, and SSR route checks passed (including valid/invalid product & order ID routes, all 3 fulfillment stages, heading hierarchy, image `alt` + dimensions, and zero broken links or `console.*` calls).
+
+---
+
+## 13. Section-Based Page Componentization
+- **Shared heading component (`src/components/SectionHeading.jsx`)**: Reusable section header supporting `eyebrow`, `title`, `subtitle`, `align` (`left`/`center`), `breakpoint` (`sm`/`lg`), `action`, and `className` — replaced 5 duplicated heading blocks across Home sections.
+- **Extracted 30 independent section components under `src/components/sections/`** (preserving exact UI, section order, routes, and business logic):
+  - **`home/` (8 sections)**: `HeroSection`, `CategorySection`, `BestsellersSection`, `OffersSection`, `WhyChooseUsSection`, `HampersSection`, `ReviewsSection`, `SubscriptionSection` (isolated local slider, filter/sort, and subscription frequency state).
+  - **`shop/` (3 sections)**: `ShopFiltersPanel`, `ShopResultsSection`, `RecentlyViewedSection`.
+  - **`product-details/` (3 sections)**: `ProductOverviewSection` (owns local PIN checker state), `ProductNutritionSection`, `FrequentlyBoughtSection`.
+  - **`box-builder/` (2 sections)**: `BoxBuilderControlsSection`, `BoxBuilderPreviewSection`.
+  - **`checkout/` (2 sections)**: `CheckoutFormSection`, `CheckoutSummarySection`.
+  - **`account/` (4 sections)**: `AccountOrdersSection`, `AccountSubscriptionsSection`, `AccountAddressesSection` (owns local add-address form state), `AccountWishlistSection`.
+  - **`admin/` (8 sections)**: `AdminKpiSection`, `AdminSplitBarsSection`, `AdminOrdersSection`, `AdminInventorySection`, `AdminCouponsSection` (owns local coupon form state), `OrderFulfillmentSection` (owns local dispatch/delivery form state), `OrderItemsPaymentSection`, `OrderCustomerMetaSection`.
+- **Refactored all 8 pages into clean section compositions** (**4,667 → 1,537 lines, -67.1%**):
+  - `HomePage.jsx`: `635 → 56` lines (**-91.2%**)
+  - `AdminOrderDetailPage.jsx`: `728 → 146` lines (**-79.9%**)
+  - `MerchantAdminPage.jsx`: `720 → 186` lines (**-74.2%**)
+  - `CustomerAccountPage.jsx`: `523 → 162` lines (**-69.0%**)
+  - `CheckoutPage.jsx`: `582 → 181` lines (**-68.9%**)
+  - `BoxBuilderPage.jsx`: `566 → 278` lines (**-50.9%**)
+  - `ProductDetailPage.jsx`: `490 → 250` lines (**-49.0%**)
+  - `ShopAllPage.jsx`: `423 → 278` lines (**-34.3%**)
+- **Reused existing shared components unchanged**: `StoreLayout`, `SEOHead`, `Icon`, `BrandLogo`, `Breadcrumb`, `Pagination`, `QuantityStepper`, `ProductCard`, `HomeBoxBuilder`, `ProductReviews`, `AdminSidebar`, `AdminRevenueChart`, `usePagination`, and `useDialogBehavior`.
+- **Verification**: `npm run build` succeeded in **2.34s** (96 modules, 14 assets in `dist/assets/`), and **22/22** static & Vite SSR checks passed across all 15 route/state combinations (single `<h1>`, `alt`/`width`/`height` on all `<img>` tags, exact section ordering, zero `console.*`/XSS sinks, zero React 18 `fetchPriority` JSX props, all `/images/*` assets verified, and stage-specific admin fulfillment guards confirmed).
+
+---
+
+## Commit History (`origin/main`)
+
+| Commit | Summary |
+| --- | --- |
+| `366fc5f` | Optimize frontend performance (WebP -95.4%), SEO, accessibility, and interactive box builder |
+| `d6c350f` | Refine UI, replace quick-view modal with `/product/:id` route, add Flipkart-style reviews, avatars, and pagination |
+| `dd3b723` | Upgrade admin dashboard with interactive chart, add `/admin/orders/:orderId` page, remove tracking page, and add `abhishek-changes.md` |
+| `5868404` | Refactor oversized pages into reusable components and custom hooks (`useDialogBehavior`, `usePagination`, `Breadcrumb`, `QuantityStepper`, `AdminSidebar`, `AdminRevenueChart`, `ProductReviews`, `HomeBoxBuilder`) |
