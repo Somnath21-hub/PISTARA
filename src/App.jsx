@@ -3,7 +3,6 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import CartDrawer from './components/CartDrawer';
 import WishlistDrawer from './components/WishlistDrawer';
-import QuickViewModal from './components/QuickViewModal';
 import ReviewModal from './components/ReviewModal';
 import Toast from './components/Toast';
 import HomePage from './pages/HomePage';
@@ -53,7 +52,6 @@ export default function App() {
       {/* Global Overlays */}
       <CartDrawer />
       <WishlistDrawer />
-      <QuickViewModal />
       <ReviewModal />
       <Toast />
     </>

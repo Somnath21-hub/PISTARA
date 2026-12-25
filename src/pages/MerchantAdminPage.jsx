@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import Pagination from '../components/Pagination';
 import Icon from '../components/Icon';
 import BrandLogo from '../components/BrandLogo';
 import SEOHead from '../components/SEOHead';
@@ -25,7 +26,13 @@ export default function MerchantAdminPage() {
   } = useStore();
 
   const [orderFilter, setOrderFilter] = useState('all');
+  const [orderPage, setOrderPage] = useState(1);
+  const ORDERS_PER_PAGE = 4;
   const [activeNav, setActiveNav] = useState('overview');
+
+  useEffect(() => {
+    setOrderPage(1);
+  }, [orderFilter]);
   const [showNewCoupon, setShowNewCoupon] = useState(false);
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponDiscount, setNewCouponDiscount] = useState(150);
@@ -36,6 +43,11 @@ export default function MerchantAdminPage() {
       orders.filter((o) => orderFilter === 'all' || o.adminStatus === orderFilter),
     [orders, orderFilter]
   );
+
+  const paginatedOrders = useMemo(() => {
+    const start = (orderPage - 1) * ORDERS_PER_PAGE;
+    return filteredOrders.slice(start, start + ORDERS_PER_PAGE);
+  }, [filteredOrders, orderPage]);
 
   const metrics = useMemo(() => {
     const totalRev = orders.reduce((sum, o) => sum + o.total, 0);
@@ -209,7 +221,7 @@ export default function MerchantAdminPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant">
-                  {filteredOrders.map((o) => (
+                  {paginatedOrders.map((o) => (
                     <tr key={o.id} className="hover:bg-light-surface-container-low/50">
                       <td className="py-3.5 px-4 font-semibold tabular-nums">
                         <Link to={`/track-order/${o.id}`} className="text-light-primary hover:underline">
@@ -259,6 +271,14 @@ export default function MerchantAdminPage() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={orderPage}
+              totalItems={filteredOrders.length}
+              pageSize={ORDERS_PER_PAGE}
+              itemLabel="orders"
+              onPageChange={setOrderPage}
+              className="px-5 py-3.5 border-t border-light-outline-variant bg-light-surface-container-low/40"
+            />
           </section>
 
           {/* Inventory & Coupons */}

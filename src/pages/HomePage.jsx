@@ -271,9 +271,9 @@ export default function HomePage() {
                   />
                 </div>
                 {activeSlide.floatingBadge && (
-                  <div className="hidden sm:flex absolute -bottom-4 left-6 bg-light-surface-container-lowest border border-light-outline-variant rounded px-4 py-2.5 shadow-sm items-center gap-3">
+                  <div className="hidden sm:flex absolute -bottom-4 left-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-2.5 shadow-md items-center gap-2.5">
                     <Icon name="verified" className="text-light-secondary text-title-lg" />
-                    <span className="text-body-sm text-light-on-surface">{activeSlide.floatingBadge}</span>
+                    <span className="text-body-sm font-medium text-light-on-surface">{activeSlide.floatingBadge}</span>
                   </div>
                 )}
               </div>
@@ -345,7 +345,7 @@ export default function HomePage() {
             <Link
               key={cat.id}
               to={cat.filterCat === 'all' ? '/shop' : `/shop?cat=${cat.filterCat}`}
-              className="group bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden hover:border-light-primary transition-colors duration-state-change flex flex-col"
+              className="group bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden hover:border-light-primary hover:shadow-md transition-all duration-state-change flex flex-col"
             >
               <div className="aspect-square bg-light-surface-container-low overflow-hidden">
                 <img
@@ -365,7 +365,7 @@ export default function HomePage() {
                   </h3>
                   <p className="text-body-sm text-light-on-surface-variant truncate">{cat.subtitle}</p>
                 </div>
-                <Icon name="arrow_forward" className="text-light-primary shrink-0" />
+                <Icon name="arrow_forward" className="text-light-primary shrink-0 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
           ))}
@@ -493,7 +493,7 @@ export default function HomePage() {
             .map((coupon) => (
               <div
                 key={coupon.code}
-                className="bg-light-surface-container-lowest border border-dashed border-light-secondary rounded-md p-5 flex flex-col justify-between gap-4"
+                className="bg-light-surface-container-lowest border border-dashed border-light-secondary rounded-md p-5 flex flex-col justify-between gap-4 hover:border-light-primary hover:shadow-sm transition-all duration-state-change"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -565,7 +565,7 @@ export default function HomePage() {
       </section>
 
       {/* H. BUILD YOUR OWN DRY FRUIT BOX (Inline Preview) */}
-      <section id="box-builder" className="py-12 lg:py-section px-4 lg:px-8 max-w-[1360px] mx-auto">
+      <section id="box-builder" className="py-12 lg:py-section px-4 lg:px-8 max-w-[1280px] mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <span className="text-label-sm text-light-secondary uppercase tracking-widest">
@@ -707,7 +707,7 @@ export default function HomePage() {
 
                       <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-light-outline-variant/60">
                         <span className="text-body-sm text-light-on-surface-variant tabular-nums">
-                          {count > 0 ? `${count * 250}g selected` : `${item.proteinPer100g}g protein/100g`}
+                          {count > 0 ? `${count * 250}g` : '250g / slot'}
                         </span>
                         <div
                           className="inline-flex items-center border border-light-outline-variant rounded-md bg-light-surface-container-lowest overflow-hidden shrink-0"
@@ -771,11 +771,7 @@ export default function HomePage() {
               <Icon name="inventory_2" className="text-headline-md text-light-secondary shrink-0" />
             </div>
 
-            <div className={`relative p-5 sm:p-6 rounded-xl border-2 border-gold-accent/70 shadow-inner transition-all duration-300 ${pkgStyle.trayClass}`}>
-              <span aria-hidden="true" className="absolute top-1.5 left-1.5 w-3 h-3 border-t-2 border-l-2 border-gold-accent/80 rounded-tl-sm" />
-              <span aria-hidden="true" className="absolute top-1.5 right-1.5 w-3 h-3 border-t-2 border-r-2 border-gold-accent/80 rounded-tr-sm" />
-              <span aria-hidden="true" className="absolute bottom-1.5 left-1.5 w-3 h-3 border-b-2 border-l-2 border-gold-accent/80 rounded-bl-sm" />
-              <span aria-hidden="true" className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b-2 border-r-2 border-gold-accent/80 rounded-br-sm" />
+            <div className={`p-5 rounded-xl border border-gold-accent/60 shadow-inner transition-colors duration-300 ${pkgStyle.trayClass}`}>
               <div className="flex items-center justify-between mb-3 px-0.5">
                 <span className={`font-headline text-title-lg tracking-wide ${pkgStyle.textClass}`}>
                   Pistara · {pkgStyle.label}
@@ -902,7 +898,7 @@ export default function HomePage() {
             {HAMPERS.map((h) => (
               <article
                 key={h.id}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm flex flex-col justify-between hover:border-light-primary transition-colors"
+                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm flex flex-col justify-between hover:border-light-primary hover:shadow-md transition-all duration-state-change"
               >
                 <div>
                   <div className="aspect-[4/3] overflow-hidden bg-light-surface-container">
@@ -929,7 +925,7 @@ export default function HomePage() {
                         image: h.image,
                       })
                     }
-                    className="px-4 py-2 rounded bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container transition-colors"
+                    className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container active:scale-[0.98] transition-all"
                   >
                     Add to Cart
                   </button>
@@ -964,7 +960,7 @@ export default function HomePage() {
           {reviews.slice(0, 3).map((rev) => (
             <article
               key={rev.id}
-              className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col justify-between gap-4"
+              className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col justify-between gap-4 hover:shadow-sm transition-shadow duration-state-change"
             >
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">

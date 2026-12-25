@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
+import Pagination from '../components/Pagination';
 import Icon from '../components/Icon';
 import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
@@ -30,6 +31,12 @@ export default function CustomerAccountPage() {
   } = useStore();
 
   const [activeTab, setActiveTab] = useState('orders');
+  const [orderPage, setOrderPage] = useState(1);
+  const ORDERS_PER_PAGE = 4;
+  const paginatedOrders = useMemo(() => {
+    const start = (orderPage - 1) * ORDERS_PER_PAGE;
+    return orders.slice(start, start + ORDERS_PER_PAGE);
+  }, [orders, orderPage]);
   const [showAddAddr, setShowAddAddr] = useState(false);
   const [newAddr, setNewAddr] = useState({
     label: 'Home',
@@ -162,7 +169,7 @@ export default function CustomerAccountPage() {
                   </Link>
                 </div>
 
-                {orders.map((ord) => {
+                {paginatedOrders.map((ord) => {
                   const isDelivered = ord.fulfillmentStatus === 'Delivered';
                   return (
                     <div
@@ -227,6 +234,15 @@ export default function CustomerAccountPage() {
                     </div>
                   );
                 })}
+
+                <Pagination
+                  currentPage={orderPage}
+                  totalItems={orders.length}
+                  pageSize={ORDERS_PER_PAGE}
+                  itemLabel="orders"
+                  onPageChange={setOrderPage}
+                  className="pt-2"
+                />
               </section>
             )}
 

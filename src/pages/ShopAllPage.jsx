@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import ProductCard from '../components/ProductCard';
+import Pagination from '../components/Pagination';
 import Icon from '../components/Icon';
 import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
@@ -35,6 +36,13 @@ export default function ShopAllPage() {
   const [sortBy, setSortBy] = useState('popular');
   const [viewMode, setViewMode] = useState('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 6;
+
+  // Reset to page 1 when filters/search/sort change
+  useEffect(() => {
+    setPage(1);
+  }, [query, selectedCats, maxPrice, minRating, inStockOnly, sortBy]);
 
   // Sync URL query param changes (including clearing filters on /shop)
   useEffect(() => {
@@ -89,6 +97,11 @@ export default function ShopAllPage() {
     if (sortBy === 'popular') sorted.sort((a, b) => a.popularityRank - b.popularityRank);
     return sorted;
   }, [query, selectedCats, maxPrice, minRating, inStockOnly, sortBy]);
+
+  const paginatedProducts = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return filteredProducts.slice(start, start + PAGE_SIZE);
+  }, [filteredProducts, page]);
 
   const recentViewedProducts = useMemo(
     () => recentlyViewed.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean).slice(0, 3),
@@ -346,16 +359,40 @@ export default function ShopAllPage() {
                 </button>
               </div>
             ) : viewMode === 'grid' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
-                {filteredProducts.map((p) => (
-                  <ProductCard key={p.id} product={p} layout="grid" />
-                ))}
+              <div className="flex flex-col gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
+                  {paginatedProducts.map((p) => (
+                    <ProductCard key={p.id} product={p} layout="grid" />
+                  ))}
+                </div>
+                <Pagination
+                  currentPage={page}
+                  totalItems={filteredProducts.length}
+                  pageSize={PAGE_SIZE}
+                  itemLabel="products"
+                  onPageChange={(next) => {
+                    setPage(next);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
               </div>
             ) : (
-              <div className="flex flex-col gap-4">
-                {filteredProducts.map((p) => (
-                  <ProductCard key={p.id} product={p} layout="list" />
-                ))}
+              <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
+                  {paginatedProducts.map((p) => (
+                    <ProductCard key={p.id} product={p} layout="list" />
+                  ))}
+                </div>
+                <Pagination
+                  currentPage={page}
+                  totalItems={filteredProducts.length}
+                  pageSize={PAGE_SIZE}
+                  itemLabel="products"
+                  onPageChange={(next) => {
+                    setPage(next);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
               </div>
             )}
 

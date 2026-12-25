@@ -8,6 +8,7 @@ export default function ReviewModal() {
   const [author, setAuthor] = useState('');
   const [city, setCity] = useState('');
   const [rating, setRating] = useState(5);
+  const [title, setTitle] = useState('');
   const [productId, setProductId] = useState('mamra');
   const [text, setText] = useState('');
   const closeBtnRef = useRef(null);
@@ -16,6 +17,7 @@ export default function ReviewModal() {
     if (reviewModalProduct) {
       setProductId(reviewModalProduct.product?.id || 'mamra');
       setRating(5);
+      setTitle('');
       setText('');
     }
   }, [reviewModalProduct]);
@@ -47,6 +49,7 @@ export default function ReviewModal() {
       author: author.trim(),
       city: city.trim() || 'India',
       rating,
+      title: title.trim(),
       text: text.trim(),
       productId: prod.id,
       productLabel: prod.name,
@@ -54,6 +57,7 @@ export default function ReviewModal() {
     });
     setAuthor('');
     setCity('');
+    setTitle('');
     setText('');
     setReviewModalProduct(null);
   };
@@ -141,6 +145,18 @@ export default function ReviewModal() {
               ))}
             </div>
           </div>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-label-md text-light-on-surface">Review Headline</span>
+            <input
+              type="text"
+              value={title}
+              maxLength={80}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Fresh, crunchy & great packaging"
+              className="rounded border border-light-outline-variant px-3 py-2 text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+            />
+          </label>
 
           <label className="flex flex-col gap-1">
             <span className="text-label-md text-light-on-surface">Your Review *</span>

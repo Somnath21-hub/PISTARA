@@ -87,7 +87,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant shadow-sm">
+      <header className="sticky top-0 z-40 bg-light-surface/95 backdrop-blur-sm border-b border-light-outline-variant shadow-sm">
         <div className="max-w-[1280px] mx-auto px-4 lg:px-6 h-20 flex items-center justify-between gap-2 lg:gap-4 min-w-0">
           {/* Mobile Menu Button */}
           <button

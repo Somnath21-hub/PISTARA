@@ -7,8 +7,9 @@ import Icon from './Icon';
 const WEIGHTS = ['100g', '250g', '500g', '1kg'];
 
 export default React.memo(function ProductCard({ product, layout = 'grid' }) {
-  const { addToCart, wishlist, toggleWishlist, setQuickView } = useStore();
+  const { addToCart, wishlist, toggleWishlist } = useStore();
   const [selectedWeight, setSelectedWeight] = useState('250g');
+  const productUrl = `/product/${product.id}?weight=${selectedWeight}`;
 
   const [price, mrp] = product.prices[selectedWeight] || product.prices['250g'];
   const discountPct = Math.round(((mrp - price) / mrp) * 100);
@@ -29,7 +30,7 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
     return (
       <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 hover:border-light-primary transition-colors duration-state-change">
         <Link
-          to={`/product/${product.slug}`}
+          to={productUrl}
           className="relative w-full sm:w-36 h-44 sm:h-36 rounded overflow-hidden shrink-0 bg-light-surface-container-low block"
         >
           <img
@@ -68,7 +69,7 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
             </span>
           </div>
           <Link
-            to={`/product/${product.slug}`}
+            to={productUrl}
             className="font-headline text-headline-sm text-light-on-surface hover:text-light-primary transition-colors"
           >
             {product.name}
@@ -99,13 +100,12 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
             <span className="block text-label-sm text-success">({discountPct}% OFF)</span>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setQuickView({ product, weight: selectedWeight })}
-              className="px-3 py-2 rounded border border-light-outline-variant text-label-md hover:border-light-primary"
+            <Link
+              to={productUrl}
+              className="px-3.5 py-2 rounded border border-light-outline-variant text-label-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors"
             >
-              Quick View
-            </button>
+              View
+            </Link>
             <button
               type="button"
               onClick={handleAdd}
@@ -120,10 +120,10 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
   }
 
   return (
-    <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col justify-between h-full hover:border-light-primary transition-colors duration-state-change group">
+    <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col justify-between h-full hover:border-light-primary hover:shadow-md transition-all duration-state-change group">
       <div>
         <div className="relative aspect-[4/3] bg-light-surface-container-low overflow-hidden">
-          <Link to={`/product/${product.slug}`} className="block w-full h-full">
+          <Link to={productUrl} className="block w-full h-full">
             <img
               src={product.image}
               alt={product.name}
@@ -160,8 +160,8 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
           </div>
 
           <Link
-            to={`/product/${product.slug}`}
-            className="font-body text-title-md text-light-on-surface hover:text-light-primary transition-colors line-clamp-1"
+            to={productUrl}
+            className="font-body text-title-md font-semibold text-light-on-surface hover:text-light-primary transition-colors line-clamp-1"
           >
             {product.name}
           </Link>
@@ -196,17 +196,16 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
         <button
           type="button"
           onClick={handleAdd}
-          className="flex-1 bg-light-primary text-light-on-primary py-2 px-3 rounded text-label-md hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap"
+          className="flex-1 bg-light-primary text-light-on-primary py-2.5 px-3 rounded text-label-md hover:bg-light-primary-container active:scale-[0.98] transition-all duration-state-change whitespace-nowrap"
         >
           Add to Cart
         </button>
-        <button
-          type="button"
-          onClick={() => setQuickView({ product, weight: selectedWeight })}
-          className="px-3 py-2 rounded border border-light-outline-variant text-label-md text-light-on-surface hover:border-light-primary whitespace-nowrap"
+        <Link
+          to={productUrl}
+          className="px-4 py-2.5 rounded border border-light-outline-variant text-label-md text-light-on-surface hover:border-light-primary hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
         >
-          Quick View
-        </button>
+          View
+        </Link>
       </div>
     </article>
   );

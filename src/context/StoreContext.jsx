@@ -62,7 +62,17 @@ export function StoreProvider({ children }) {
   const [wishlist, setWishlist] = useState(() => readStorage('pistara_wishlist', ['mamra', 'pista']));
   const [appliedCoupon, setAppliedCoupon] = useState(() => readStorage('pistara_coupon', null));
   const [orders, setOrders] = useState(() => readStorage('pistara_orders', INITIAL_ORDERS));
-  const [reviews, setReviews] = useState(() => readStorage('pistara_reviews', INITIAL_REVIEWS));
+  const [reviews, setReviews] = useState(() => {
+    const saved = readStorage('pistara_reviews', null);
+    if (!Array.isArray(saved) || saved.length === 0) return INITIAL_REVIEWS;
+    const initMap = new Map(INITIAL_REVIEWS.map((r) => [r.id, r]));
+    const merged = saved.map((r) => (initMap.has(r.id) ? { ...initMap.get(r.id), ...r, avatar: r.avatar || initMap.get(r.id).avatar, title: r.title || initMap.get(r.id).title, helpful: r.helpful ?? initMap.get(r.id).helpful, notHelpful: r.notHelpful ?? initMap.get(r.id).notHelpful, packSize: r.packSize || initMap.get(r.id).packSize } : r));
+    const savedIds = new Set(merged.map((r) => r.id));
+    for (const seed of INITIAL_REVIEWS) {
+      if (!savedIds.has(seed.id)) merged.push(seed);
+    }
+    return merged;
+  });
   const [coupons, setCoupons] = useState(() => readStorage('pistara_coupons', INITIAL_COUPONS));
   const [inventory, setInventory] = useState(() => readStorage('pistara_inventory', INITIAL_INVENTORY));
   const [addresses, setAddresses] = useState(() => readStorage('pistara_addresses', INITIAL_ADDRESSES));
@@ -77,7 +87,6 @@ export function StoreProvider({ children }) {
   // Ephemeral UI state
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
-  const [quickView, setQuickView] = useState(null); // { product, weight }
   const [reviewModalProduct, setReviewModalProduct] = useState(null); // null or { open: true, product }
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
@@ -317,17 +326,22 @@ export function StoreProvider({ children }) {
   );
 
   const addReview = useCallback(
-    ({ author, city, rating, text, productId, productLabel, productImage }) => {
+    ({ author, city, rating, title, text, productId, productLabel, productImage, packSize }) => {
       const newRev = {
         id: `rev-${Date.now()}`,
         productId: productId || 'mamra',
         author,
+        avatar: '/images/avatar-m1.svg',
         city: city || 'India',
         rating: Number(rating) || 5,
+        title: title || '',
         text,
         productLabel: productLabel || 'Kashmiri Mamra Almonds',
+        packSize: packSize || '250g',
         productImage: productImage || '/images/almonds.webp',
         verified: true,
+        helpful: 0,
+        notHelpful: 0,
         date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       };
       setReviews((prev) => [newRev, ...prev]);
@@ -520,8 +534,6 @@ export function StoreProvider({ children }) {
       setIsCartOpen,
       isWishlistOpen,
       setIsWishlistOpen,
-      quickView,
-      setQuickView,
       reviewModalProduct,
       setReviewModalProduct,
       toast,
@@ -565,7 +577,6 @@ export function StoreProvider({ children }) {
       markRecentlyViewed,
       isCartOpen,
       isWishlistOpen,
-      quickView,
       reviewModalProduct,
       toast,
       showToast,

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
+import Pagination from '../components/Pagination';
 import Icon from '../components/Icon';
 import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
@@ -8,8 +9,15 @@ import { PRODUCTS, formatINR } from '../data/catalog';
 
 const WEIGHTS = ['100g', '250g', '500g', '1kg'];
 
+function getRatingBadgeClass(rating) {
+  if (rating >= 4) return 'bg-success text-on-success';
+  if (rating === 3) return 'bg-warning text-on-warning';
+  return 'bg-light-error text-light-on-error';
+}
+
 export default function ProductDetailPage() {
   const { slug } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const {
     addToCart,
@@ -22,24 +30,37 @@ export default function ProductDetailPage() {
   } = useStore();
 
   const product = useMemo(
-    () => PRODUCTS.find((p) => p.slug === slug) || null,
+    () => PRODUCTS.find((p) => p.id === slug || p.slug === slug) || null,
     [slug]
   );
 
+  const requestedWeight = searchParams.get('weight');
+  const initialWeight = WEIGHTS.includes(requestedWeight) ? requestedWeight : '250g';
+
   const [mainImg, setMainImg] = useState(product?.gallery[0].src || '');
-  const [selectedWeight, setSelectedWeight] = useState('250g');
+  const [selectedWeight, setSelectedWeight] = useState(initialWeight);
   const [qty, setQty] = useState(1);
   const [pincode, setPincode] = useState('');
   const [pinMsg, setPinMsg] = useState('Estimated delivery: Tomorrow by 6:00 PM · Free Shipping eligible');
   const [pinOk, setPinOk] = useState(true);
+  const [starFilter, setStarFilter] = useState(0); // 0 = all, 1..5
+  const [reviewSort, setReviewSort] = useState('helpful'); // 'helpful' | 'newest' | 'high' | 'low'
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [votes, setVotes] = useState({}); // { [revId]: 'up' | 'down' }
+  const [reviewPage, setReviewPage] = useState(1);
+  const REVIEWS_PER_PAGE = 3;
+
+  useEffect(() => {
+    setReviewPage(1);
+  }, [product, starFilter, verifiedOnly, reviewSort]);
 
   useEffect(() => {
     if (!product) return;
     setMainImg(product.gallery[0].src);
-    setSelectedWeight('250g');
+    setSelectedWeight(WEIGHTS.includes(requestedWeight) ? requestedWeight : '250g');
     setQty(1);
     markRecentlyViewed(product.id);
-  }, [product, markRecentlyViewed]);
+  }, [product, requestedWeight, markRecentlyViewed]);
 
   const productJsonLd = useMemo(() => {
     if (!product) return null;
@@ -94,8 +115,54 @@ export default function ProductDetailPage() {
   const productReviews = useMemo(() => {
     if (!product) return [];
     const matched = reviews.filter((r) => r.productId === product.id);
-    return matched.length >= 2 ? matched : [...matched, ...reviews.filter((r) => r.productId !== product.id)].slice(0, 4);
+    const others = reviews.filter((r) => r.productId !== product.id);
+    return [...matched, ...others];
   }, [reviews, product]);
+
+  const ratingBreakdown = useMemo(() => {
+    const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    for (const r of productReviews) {
+      const k = Math.min(5, Math.max(1, Math.round(r.rating || 5)));
+      counts[k] += 1;
+    }
+    const total = productReviews.length || 1;
+    return [5, 4, 3, 2, 1].map((star) => ({
+      star,
+      count: counts[star],
+      pct: Math.round((counts[star] / total) * 100),
+    }));
+  }, [productReviews]);
+
+  const filteredReviews = useMemo(() => {
+    let list = productReviews.filter((r) => {
+      if (starFilter > 0 && Math.round(r.rating) !== starFilter) return false;
+      if (verifiedOnly && !r.verified) return false;
+      return true;
+    });
+    list = [...list];
+    if (reviewSort === 'helpful') {
+      list.sort((a, b) => (b.helpful || 0) - (a.helpful || 0));
+    } else if (reviewSort === 'high') {
+      list.sort((a, b) => b.rating - a.rating);
+    } else if (reviewSort === 'low') {
+      list.sort((a, b) => a.rating - b.rating);
+    } else if (reviewSort === 'newest') {
+      list.sort((a, b) => new Date(b.date) - new Date(a.date));
+    }
+    return list;
+  }, [productReviews, starFilter, verifiedOnly, reviewSort]);
+
+  const paginatedReviews = useMemo(() => {
+    const start = (reviewPage - 1) * REVIEWS_PER_PAGE;
+    return filteredReviews.slice(start, start + REVIEWS_PER_PAGE);
+  }, [filteredReviews, reviewPage]);
+
+  const handleVote = (revId, dir) => {
+    setVotes((prev) => ({
+      ...prev,
+      [revId]: prev[revId] === dir ? null : dir,
+    }));
+  };
 
   if (!product) {
     return (
@@ -211,7 +278,7 @@ export default function ProductDetailPage() {
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Gallery */}
           <div className="lg:col-span-6 flex flex-col gap-4">
-            <div className="relative aspect-square rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low group">
+            <div className="relative aspect-square rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low shadow-sm group">
               <img
                 src={mainImg}
                 alt={product.name}
@@ -327,14 +394,14 @@ export default function ProductDetailPage() {
               <button
                 type="button"
                 onClick={handleAdd}
-                className="flex-1 min-w-[140px] bg-light-primary text-light-on-primary py-3 px-6 rounded text-label-lg hover:bg-light-primary-container transition-colors"
+                className="flex-1 min-w-[140px] bg-light-primary text-light-on-primary py-3 px-6 rounded text-label-lg hover:bg-light-primary-container active:scale-[0.99] transition-all"
               >
                 Add to Cart
               </button>
               <button
                 type="button"
                 onClick={handleBuyNow}
-                className="bg-light-secondary text-light-on-secondary py-3 px-6 rounded text-label-lg hover:bg-light-tertiary transition-colors"
+                className="bg-light-secondary text-light-on-secondary py-3 px-6 rounded text-label-lg hover:bg-light-tertiary active:scale-[0.99] transition-all"
               >
                 Buy Now
               </button>
@@ -465,42 +532,266 @@ export default function ProductDetailPage() {
           </div>
         </section>
 
-        {/* Customer Reviews */}
-        <section id="reviews" className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Ratings & Reviews (Flipkart-style in Pistara theme) */}
+        <section
+          id="reviews"
+          className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden"
+        >
+          {/* Section Header */}
+          <div className="p-5 sm:p-6 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              Customer Reviews ({product.reviewCount})
+              Ratings &amp; Reviews ({product.reviewCount})
             </h2>
             <button
               type="button"
               onClick={() => setReviewModalProduct({ open: true, product })}
-              className="px-4 py-2 rounded border border-light-primary text-light-primary text-label-md hover:bg-light-surface-container-low"
+              className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container transition-colors"
             >
-              Write a Review
+              Rate Product
             </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {productReviews.map((rev) => (
-              <article
-                key={rev.id}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-title-sm text-light-on-surface">
-                    {rev.author} · {rev.city}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-success text-on-success text-label-sm">
-                    Verified Buyer
+
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Left Rating Summary & Clickable Star Bars */}
+            <div className="lg:col-span-4 p-5 sm:p-6 border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col gap-5 bg-light-surface-container-low/40">
+              <div className="flex items-center gap-4">
+                <div className="flex flex-col items-center justify-center shrink-0">
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-headline text-display-md text-light-on-surface leading-none tabular-nums">
+                      {product.rating}
+                    </span>
+                    <Icon name="star" filled className="text-headline-sm text-gold-accent" />
+                  </div>
+                  <span className="text-body-sm text-light-on-surface-variant mt-1.5 text-center tabular-nums">
+                    {product.reviewCount} Ratings &amp;
+                    <br />
+                    {productReviews.length} Featured Reviews
                   </span>
                 </div>
-                <div className="flex text-gold-accent" aria-label={`${rev.rating} out of 5 stars`}>
-                  {Array.from({ length: rev.rating }).map((_, i) => (
-                    <Icon key={i} name="star" filled className="text-title-sm" />
+
+                {/* Clickable Star Distribution Bars */}
+                <div className="flex-1 flex flex-col gap-2 min-w-0">
+                  {ratingBreakdown.map(({ star, count, pct }) => {
+                    const active = starFilter === star;
+                    const barColor =
+                      star >= 4 ? 'bg-success' : star === 3 ? 'bg-warning' : 'bg-light-error';
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setStarFilter((prev) => (prev === star ? 0 : star))}
+                        className={`flex items-center gap-2 text-left rounded px-1 py-0.5 transition-colors ${
+                          active ? 'bg-light-secondary-container/60' : 'hover:bg-light-surface-container'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-0.5 w-8 text-label-sm font-semibold tabular-nums shrink-0">
+                          {star}
+                          <Icon name="star" filled className="text-[12px] text-light-on-surface-variant" />
+                        </span>
+                        <span className="flex-1 h-2 rounded-full bg-light-surface-container overflow-hidden">
+                          <span
+                            className={`block h-full rounded-full transition-all duration-300 ${barColor}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </span>
+                        <span className="w-7 text-right text-label-sm text-light-on-surface-variant tabular-nums shrink-0">
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-light-outline-variant text-body-sm text-light-on-surface-variant flex items-center gap-2">
+                <Icon name="verified" className="text-title-md text-success shrink-0" />
+                <span>Only verified Pistara customers carry the Certified Buyer badge.</span>
+              </div>
+            </div>
+
+            {/* Right Filter Toolbar & Review Feed */}
+            <div className="lg:col-span-8 flex flex-col">
+              {/* Filters & Sort */}
+              <div className="px-5 py-3.5 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-3 bg-light-surface-container-lowest">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter reviews by rating">
+                  {[
+                    { value: 0, label: 'All' },
+                    { value: 5, label: '5★' },
+                    { value: 4, label: '4★' },
+                    { value: 3, label: '3★' },
+                    { value: 2, label: '2★' },
+                    { value: 1, label: '1★' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={starFilter === opt.value}
+                      onClick={() => setStarFilter(opt.value)}
+                      className={`px-3 py-1 rounded-full text-label-sm border transition-colors ${
+                        starFilter === opt.value
+                          ? 'bg-light-primary text-light-on-primary border-light-primary font-semibold'
+                          : 'border-light-outline-variant text-light-on-surface hover:border-light-primary'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
                   ))}
+
+                  <button
+                    type="button"
+                    aria-pressed={verifiedOnly}
+                    onClick={() => setVerifiedOnly((v) => !v)}
+                    className={`px-3 py-1 rounded-full text-label-sm border transition-colors ${
+                      verifiedOnly
+                        ? 'bg-success text-on-success border-success font-semibold'
+                        : 'border-light-outline-variant text-light-on-surface hover:border-success'
+                    }`}
+                  >
+                    Certified Buyers
+                  </button>
                 </div>
-                <p className="text-body-sm text-light-on-surface-variant">“{rev.text}”</p>
-              </article>
-            ))}
+
+                <select
+                  aria-label="Sort reviews"
+                  value={reviewSort}
+                  onChange={(e) => setReviewSort(e.target.value)}
+                  className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-label-sm text-light-on-surface focus:border-light-primary"
+                >
+                  <option value="helpful">Most Helpful</option>
+                  <option value="newest">Newest First</option>
+                  <option value="high">Highest Rated</option>
+                  <option value="low">Lowest Rated</option>
+                </select>
+              </div>
+
+              {/* Reviews Feed */}
+              {filteredReviews.length === 0 ? (
+                <div className="p-10 text-center flex flex-col items-center gap-3">
+                  <p className="text-body-md text-light-on-surface-variant">
+                    No reviews match the selected filter.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStarFilter(0);
+                      setVerifiedOnly(false);
+                    }}
+                    className="px-4 py-2 rounded border border-light-primary text-light-primary text-label-md hover:bg-light-surface-container-low"
+                  >
+                    Show All Reviews
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-light-outline-variant">
+                  {paginatedReviews.map((rev) => {
+                    const vote = votes[rev.id];
+                    const upCount = (rev.helpful || 0) + (vote === 'up' ? 1 : 0);
+                    const downCount = (rev.notHelpful || 0) + (vote === 'down' ? 1 : 0);
+                    return (
+                      <article key={rev.id} className="p-5 sm:p-6 flex flex-col gap-3">
+                        {/* Rating Pill + Review Headline */}
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-label-sm font-semibold tabular-nums ${getRatingBadgeClass(
+                              rev.rating
+                            )}`}
+                            aria-label={`${rev.rating} out of 5 stars`}
+                          >
+                            {rev.rating}
+                            <Icon name="star" filled className="text-[12px]" />
+                          </span>
+                          <h3 className="text-title-sm font-semibold text-light-on-surface">
+                            {rev.title || (rev.rating >= 4 ? 'Fresh & great quality' : 'Honest feedback')}
+                          </h3>
+                        </div>
+
+                        {/* Review Text */}
+                        <p className="text-body-md text-light-on-surface leading-relaxed">
+                          {rev.text}
+                        </p>
+
+                        {/* Reviewer Profile Row + Helpful Votes */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={rev.avatar || '/images/avatar-m1.svg'}
+                              alt={rev.author}
+                              width={36}
+                              height={36}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-9 h-9 rounded-full object-cover border border-light-outline-variant bg-light-surface-container shrink-0"
+                            />
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-body-sm text-light-on-surface-variant">
+                              <span className="font-semibold text-light-on-surface">
+                                {rev.author}
+                              </span>
+                              {rev.verified && (
+                                <span className="inline-flex items-center gap-0.5 text-success font-medium">
+                                  <Icon name="check_circle" filled className="text-[14px]" />
+                                  Certified Buyer
+                                </span>
+                              )}
+                              <span>· {rev.city}</span>
+                              <span>· {rev.date}</span>
+                              {rev.packSize && (
+                                <span className="px-1.5 py-0.5 rounded bg-light-surface-container text-label-sm text-light-on-surface-variant">
+                                  Pack: {rev.packSize}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 text-label-sm text-light-on-surface-variant shrink-0">
+                            <button
+                              type="button"
+                              aria-pressed={vote === 'up'}
+                              aria-label={`Mark review by ${rev.author} as helpful`}
+                              onClick={() => handleVote(rev.id, 'up')}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border transition-colors tabular-nums ${
+                                vote === 'up'
+                                  ? 'border-light-primary bg-light-surface-container-low text-light-primary font-semibold'
+                                  : 'border-light-outline-variant hover:border-light-primary'
+                              }`}
+                            >
+                              <Icon name="thumb_up" filled={vote === 'up'} className="text-[14px]" />
+                              <span>{upCount}</span>
+                            </button>
+                            <button
+                              type="button"
+                              aria-pressed={vote === 'down'}
+                              aria-label={`Mark review by ${rev.author} as not helpful`}
+                              onClick={() => handleVote(rev.id, 'down')}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border transition-colors tabular-nums ${
+                                vote === 'down'
+                                  ? 'border-light-error bg-light-error-container/40 text-light-error font-semibold'
+                                  : 'border-light-outline-variant hover:border-light-error'
+                              }`}
+                            >
+                              <Icon name="thumb_down" filled={vote === 'down'} className="text-[14px]" />
+                              <span>{downCount}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+
+              <Pagination
+                currentPage={reviewPage}
+                totalItems={filteredReviews.length}
+                pageSize={REVIEWS_PER_PAGE}
+                itemLabel="reviews"
+                onPageChange={(next) => {
+                  setReviewPage(next);
+                  document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="px-5 py-3.5 border-t border-light-outline-variant bg-light-surface-container-low/40"
+              />
+            </div>
           </div>
         </section>
       </div>
