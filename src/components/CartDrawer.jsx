@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
+import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 
 export default function CartDrawer() {
@@ -19,23 +20,9 @@ export default function CartDrawer() {
   const [couponInput, setCouponInput] = useState('');
   const navigate = useNavigate();
   const closeBtnRef = useRef(null);
+  const closeCart = useCallback(() => setIsCartOpen(false), [setIsCartOpen]);
 
-  useEffect(() => {
-    if (!isCartOpen) return;
-    const prevFocus = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeBtnRef.current?.focus();
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setIsCartOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
-    };
-  }, [isCartOpen, setIsCartOpen]);
+  useDialogBehavior(isCartOpen, closeCart, closeBtnRef);
 
   if (!isCartOpen) return null;
 

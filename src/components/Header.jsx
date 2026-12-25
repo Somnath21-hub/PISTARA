@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { PRODUCTS, formatINR } from '../data/catalog';
+import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 import BrandLogo from './BrandLogo';
 
@@ -41,29 +42,20 @@ export default function Header() {
     }
   }, [searchOpen]);
 
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  useDialogBehavior(mobileOpen, closeMobile, mobileCloseRef);
+
   useEffect(() => {
-    if (!mobileOpen && !megaOpen && !searchOpen) return;
+    if (!megaOpen && !searchOpen) return;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setMobileOpen(false);
         setMegaOpen(false);
         setSearchOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    if (mobileOpen) {
-      const prevFocus = document.activeElement;
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      mobileCloseRef.current?.focus();
-      return () => {
-        document.body.style.overflow = prev;
-        window.removeEventListener('keydown', onKeyDown);
-        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
-      };
-    }
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileOpen, megaOpen, searchOpen]);
+  }, [megaOpen, searchOpen]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();

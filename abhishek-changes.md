@@ -125,3 +125,19 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 - Deleted `src/pages/OrderTrackingPage.jsx` and removed the `Customer Tracking` / `Customer View` buttons from `AdminOrderDetailPage.jsx`.
 - Replaced the standalone page with an embedded **Shipment Timeline** inside the `Dispatched` **Tracking & Dispatch** panel on `/admin/orders/:orderId` and inline courier/AWB/ETA details directly on each order card inside `CustomerAccountPage.jsx`.
 - Updated `AnnouncementBar.jsx`, `Footer.jsx`, `Header.jsx`, `CheckoutPage.jsx`, and `public/robots.txt` to remove dead `/track-order` links (kept redirect `/track-order` → `/account` in `App.jsx` for old bookmarks).
+
+---
+
+## 12. Component Architecture & Refactoring
+- **New custom hooks (`src/hooks/`)**:
+  - `useDialogBehavior.js`: Shared accessible dialog/drawer behavior (`Escape`, scroll lock, focus-to-close, focus restore) replacing duplicated effects in `CartDrawer`, `WishlistDrawer`, `ReviewModal`, and `Header`.
+  - `usePagination.js`: Shared pagination state, auto-reset on filter/search/sort changes, and slicing replacing duplicated logic in `ShopAllPage`, `ProductReviews`, `MerchantAdminPage`, and `CustomerAccountPage`.
+- **New reusable UI components (`src/components/`)**:
+  - `Breadcrumb.jsx`: Shared accessible breadcrumb trail across `ShopAllPage`, `ProductDetailPage`, `BoxBuilderPage`, and `AdminOrderDetailPage`.
+  - `QuantityStepper.jsx`: Shared `−` / count / `+` stepper reused in `HomeBoxBuilder` and `BoxBuilderPage`.
+  - `AdminSidebar.jsx`: Shared sticky Merchant Console sidebar for both `MerchantAdminPage` (`mode="dashboard"`) and `AdminOrderDetailPage` (`mode="detail"`).
+- **Split oversized pages into focused feature components**:
+  - `HomeBoxBuilder.jsx` extracted from `HomePage.jsx` (`1,073 → 635` lines, **-40.8%**).
+  - `ProductReviews.jsx` extracted from `ProductDetailPage.jsx` (`819 → 490` lines, **-40.2%**).
+  - `AdminRevenueChart.jsx` extracted from `MerchantAdminPage.jsx` (`987 → 720` lines, **-27.1%**).
+- **Verification**: `npm run build` succeeded in **2.53s** and **26/26** static, SEO, security, and SSR route checks passed (including valid/invalid product & order ID routes, all 3 fulfillment stages, heading hierarchy, image `alt` + dimensions, and zero broken links or `console.*` calls).

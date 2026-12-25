@@ -1,39 +1,16 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Pagination from '../components/Pagination';
 import Icon from '../components/Icon';
-import BrandLogo from '../components/BrandLogo';
 import SEOHead from '../components/SEOHead';
+import AdminSidebar from '../components/AdminSidebar';
+import AdminRevenueChart from '../components/AdminRevenueChart';
+import usePagination from '../hooks/usePagination';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
 
-const NAV_ITEMS = [
-  { id: 'overview', label: 'Overview', icon: 'dashboard' },
-  { id: 'orders', label: 'Orders', icon: 'receipt_long' },
-  { id: 'inventory', label: 'Inventory', icon: 'inventory_2' },
-  { id: 'campaigns', label: 'Coupons', icon: 'sell' },
-];
-
 const ORDER_STATUS_FILTERS = ['all', 'Packing', 'Dispatched', 'Delivered'];
 const ORDERS_PER_PAGE = 5;
-
-const CHART_SERIES = {
-  '7d': [
-    { label: 'Mon', revenue: 18400, orders: 12 },
-    { label: 'Tue', revenue: 21950, orders: 15 },
-    { label: 'Wed', revenue: 16800, orders: 11 },
-    { label: 'Thu', revenue: 26300, orders: 18 },
-    { label: 'Fri', revenue: 31250, orders: 21 },
-    { label: 'Sat', revenue: 28900, orders: 19 },
-    { label: 'Sun', revenue: 24500, orders: 16 },
-  ],
-  '30d': [
-    { label: 'Wk 1', revenue: 38200, orders: 26 },
-    { label: 'Wk 2', revenue: 44600, orders: 31 },
-    { label: 'Wk 3', revenue: 51800, orders: 35 },
-    { label: 'Wk 4', revenue: 49900, orders: 33 },
-  ],
-};
 
 export default function MerchantAdminPage() {
   const {
@@ -48,19 +25,11 @@ export default function MerchantAdminPage() {
 
   const [orderFilter, setOrderFilter] = useState('all');
   const [orderSearch, setOrderSearch] = useState('');
-  const [orderPage, setOrderPage] = useState(1);
-  const [chartMetric, setChartMetric] = useState('revenue'); // 'revenue' | 'orders'
-  const [chartRange, setChartRange] = useState('7d'); // '7d' | '30d'
-  const [activeBarIdx, setActiveBarIdx] = useState(4);
   const [activeNav, setActiveNav] = useState('overview');
   const [showNewCoupon, setShowNewCoupon] = useState(false);
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponDiscount, setNewCouponDiscount] = useState(150);
   const [newCouponTitle, setNewCouponTitle] = useState('');
-
-  useEffect(() => {
-    setOrderPage(1);
-  }, [orderFilter, orderSearch]);
 
   const metrics = useMemo(() => {
     const totalRev = orders.reduce((sum, o) => sum + o.total, 0);
@@ -108,10 +77,11 @@ export default function MerchantAdminPage() {
     });
   }, [orders, orderFilter, orderSearch]);
 
-  const paginatedOrders = useMemo(() => {
-    const start = (orderPage - 1) * ORDERS_PER_PAGE;
-    return filteredOrders.slice(start, start + ORDERS_PER_PAGE);
-  }, [filteredOrders, orderPage]);
+  const {
+    page: orderPage,
+    setPage: setOrderPage,
+    paginatedItems: paginatedOrders,
+  } = usePagination(filteredOrders, ORDERS_PER_PAGE, [orderFilter, orderSearch]);
 
   const scrollToSection = (id) => {
     setActiveNav(id);
@@ -154,32 +124,6 @@ export default function MerchantAdminPage() {
   const totalOrdersSafe = orders.length || 1;
   const pct = (n) => Math.round((n / totalOrdersSafe) * 100);
 
-  const chartData = useMemo(() => {
-    const base = CHART_SERIES[chartRange] || CHART_SERIES['7d'];
-    // Reflect live storefront orders added on the latest bucket
-    return base.map((point, idx) =>
-      idx === base.length - 1
-        ? {
-            ...point,
-            revenue: point.revenue + Math.max(0, metrics.totalRev - 24934),
-            orders: point.orders + Math.max(0, orders.length - 5),
-          }
-        : point
-    );
-  }, [chartRange, metrics.totalRev, orders.length]);
-
-  const maxChartVal = useMemo(
-    () => Math.max(1, ...chartData.map((d) => d[chartMetric])),
-    [chartData, chartMetric]
-  );
-
-  const chartTotal = useMemo(
-    () => chartData.reduce((s, d) => s + d[chartMetric], 0),
-    [chartData, chartMetric]
-  );
-
-  const safeActiveIdx = Math.min(activeBarIdx, chartData.length - 1);
-  const activePoint = chartData[safeActiveIdx] || chartData[0];
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface overflow-x-clip">
@@ -190,84 +134,13 @@ export default function MerchantAdminPage() {
         robots="noindex, nofollow"
       />
 
-      {/* Sticky Sidebar */}
-      <aside className="lg:w-64 lg:sticky lg:top-0 lg:h-screen bg-light-primary text-light-on-primary flex flex-col justify-between p-4 lg:p-5 shrink-0">
-        <div className="flex flex-col gap-4 lg:gap-6">
-          <div className="flex items-center justify-between gap-3 pb-4 border-b border-light-primary-container">
-            <Link to="/" className="flex items-center gap-3 min-w-0">
-              <BrandLogo variant="mark" className="w-10 h-10" />
-              <div className="min-w-0">
-                <span className="font-headline text-headline-sm block leading-none truncate">Pistara</span>
-                <span className="text-label-sm text-light-on-primary-container">Merchant Console</span>
-              </div>
-            </Link>
-            <Link
-              to="/"
-              className="lg:hidden px-3 py-1.5 rounded bg-gold-accent text-light-primary text-label-sm font-semibold shrink-0"
-            >
-              Store
-            </Link>
-          </div>
-
-          <nav aria-label="Admin Navigation" className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={isActive ? 'true' : undefined}
-                  onClick={() => scrollToSection(item.id)}
-                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-md text-label-md whitespace-nowrap transition-colors ${
-                    isActive
-                      ? 'bg-gold-accent text-light-primary font-semibold shadow-sm'
-                      : 'text-light-on-primary/90 hover:bg-light-primary-container hover:text-light-on-primary'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Icon name={item.icon} className="text-title-md" />
-                    <span>{item.label}</span>
-                  </span>
-                  {item.id === 'orders' && metrics.packing > 0 && (
-                    <span
-                      className={`min-w-5 h-5 px-1.5 rounded-full text-label-sm font-semibold flex items-center justify-center tabular-nums ${
-                        isActive
-                          ? 'bg-light-primary text-gold-accent'
-                          : 'bg-gold-accent text-light-primary'
-                      }`}
-                    >
-                      {metrics.packing}
-                    </span>
-                  )}
-                  {item.id === 'inventory' && metrics.lowStock > 0 && (
-                    <span
-                      className="w-2.5 h-2.5 rounded-full bg-warning ring-2 ring-light-primary"
-                      aria-label={`${metrics.lowStock} low stock alerts`}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="hidden lg:flex flex-col gap-3 pt-4 border-t border-light-primary-container">
-          <div className="px-3 py-2.5 rounded-md bg-light-primary-container/70 text-label-sm text-light-on-primary-container">
-            <span className="flex items-center gap-1.5 font-semibold text-light-on-primary">
-              <span className="w-2 h-2 rounded-full bg-gold-accent" />
-              Delhi NCR Cold-Chain Hub
-            </span>
-            <span className="block mt-0.5 opacity-85">18°C · Operations Active</span>
-          </div>
-          <Link
-            to="/"
-            className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-gold-accent text-light-primary text-label-md font-semibold hover:bg-light-secondary-container transition-colors"
-          >
-            <Icon name="storefront" className="text-title-md" />
-            <span>View Storefront</span>
-          </Link>
-        </div>
-      </aside>
+      <AdminSidebar
+        mode="dashboard"
+        activeNav={activeNav}
+        onSelectNav={scrollToSection}
+        pendingCount={metrics.packing}
+        lowStockCount={metrics.lowStock}
+      />
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
@@ -374,144 +247,7 @@ export default function MerchantAdminPage() {
             </div>
           </section>
 
-          {/* Interactive Sales & Orders Chart */}
-          <section
-            aria-label="Interactive Revenue and Orders Chart"
-            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 sm:p-6 shadow-sm flex flex-col gap-5"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <span className="text-label-sm text-light-secondary uppercase tracking-wider font-semibold">
-                  Performance Analytics
-                </span>
-                <h2 className="font-headline text-headline-sm text-light-on-surface mt-0.5">
-                  {chartMetric === 'revenue' ? 'Revenue Trend' : 'Orders Trend'}
-                </h2>
-                <p className="text-body-sm text-light-on-surface-variant tabular-nums mt-0.5">
-                  Period Total:{' '}
-                  <strong className="text-light-primary">
-                    {chartMetric === 'revenue' ? formatINR(chartTotal) : `${chartTotal} orders`}
-                  </strong>
-                  {' · '}Selected ({activePoint.label}):{' '}
-                  <strong className="text-light-on-surface">
-                    {chartMetric === 'revenue'
-                      ? `${formatINR(activePoint.revenue)} (${activePoint.orders} orders)`
-                      : `${activePoint.orders} orders (${formatINR(activePoint.revenue)})`}
-                  </strong>
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex p-0.5 rounded-md border border-light-outline-variant bg-light-surface" role="group" aria-label="Chart metric">
-                  {[
-                    { id: 'revenue', label: 'Revenue' },
-                    { id: 'orders', label: 'Orders' },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      aria-pressed={chartMetric === m.id}
-                      onClick={() => setChartMetric(m.id)}
-                      className={`px-3 py-1 rounded text-label-sm font-medium transition-colors ${
-                        chartMetric === m.id
-                          ? 'bg-light-primary text-light-on-primary'
-                          : 'text-light-on-surface-variant hover:text-light-on-surface'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="inline-flex p-0.5 rounded-md border border-light-outline-variant bg-light-surface" role="group" aria-label="Chart range">
-                  {[
-                    { id: '7d', label: '7D' },
-                    { id: '30d', label: '30D' },
-                  ].map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      aria-pressed={chartRange === r.id}
-                      onClick={() => {
-                        setChartRange(r.id);
-                        setActiveBarIdx(r.id === '7d' ? 4 : 2);
-                      }}
-                      className={`px-3 py-1 rounded text-label-sm font-medium transition-colors ${
-                        chartRange === r.id
-                          ? 'bg-gold-accent text-light-primary font-semibold'
-                          : 'text-light-on-surface-variant hover:text-light-on-surface'
-                      }`}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive Bar Chart */}
-            <div className="relative pt-6 pb-2">
-              <div className="grid grid-flow-col auto-cols-fr items-end gap-2 sm:gap-4 h-52 border-b border-light-outline-variant px-1 sm:px-3">
-                {chartData.map((point, idx) => {
-                  const val = point[chartMetric];
-                  const heightPct = Math.max(12, Math.round((val / maxChartVal) * 100));
-                  const isActive = idx === safeActiveIdx;
-                  const isPeak = val === maxChartVal;
-                  return (
-                    <button
-                      key={point.label}
-                      type="button"
-                      aria-pressed={isActive}
-                      aria-label={`${point.label}: ${formatINR(point.revenue)}, ${point.orders} orders`}
-                      onMouseEnter={() => setActiveBarIdx(idx)}
-                      onFocus={() => setActiveBarIdx(idx)}
-                      onClick={() => setActiveBarIdx(idx)}
-                      className="group relative h-full flex flex-col justify-end items-center focus-visible:outline-offset-4"
-                    >
-                      {/* Tooltip value above active bar */}
-                      <span
-                        className={`text-label-sm font-semibold tabular-nums mb-1.5 whitespace-nowrap transition-opacity ${
-                          isActive
-                            ? 'opacity-100 text-light-primary'
-                            : 'opacity-0 group-hover:opacity-100 text-light-on-surface-variant'
-                        }`}
-                      >
-                        {chartMetric === 'revenue'
-                          ? `₹${(point.revenue / 1000).toFixed(1)}k`
-                          : point.orders}
-                      </span>
-
-                      <span
-                        className={`w-full max-w-[56px] rounded-t-md transition-all duration-300 ${
-                          isActive
-                            ? 'bg-light-primary shadow-md'
-                            : isPeak
-                            ? 'bg-gold-accent/85 hover:bg-gold-accent'
-                            : 'bg-light-primary/25 hover:bg-light-primary/55'
-                        }`}
-                        style={{ height: `${heightPct}%` }}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="grid grid-flow-col auto-cols-fr gap-2 sm:gap-4 px-1 sm:px-3 pt-2.5 text-center">
-                {chartData.map((point, idx) => (
-                  <span
-                    key={`lbl-${point.label}`}
-                    className={`text-label-sm tabular-nums ${
-                      idx === safeActiveIdx
-                        ? 'font-semibold text-light-primary'
-                        : 'text-light-on-surface-variant'
-                    }`}
-                  >
-                    {point.label}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </section>
+          <AdminRevenueChart liveRevenue={metrics.totalRev} liveOrderCount={orders.length} />
 
           {/* Fulfillment & Payment Snapshot (Live Data, No Chart Lib) */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
+import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 
 export default function WishlistDrawer() {
@@ -14,23 +15,9 @@ export default function WishlistDrawer() {
   } = useStore();
 
   const closeBtnRef = useRef(null);
+  const closeWishlist = useCallback(() => setIsWishlistOpen(false), [setIsWishlistOpen]);
 
-  useEffect(() => {
-    if (!isWishlistOpen) return;
-    const prevFocus = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeBtnRef.current?.focus();
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setIsWishlistOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
-    };
-  }, [isWishlistOpen, setIsWishlistOpen]);
+  useDialogBehavior(isWishlistOpen, closeWishlist, closeBtnRef);
 
   if (!isWishlistOpen) return null;
 

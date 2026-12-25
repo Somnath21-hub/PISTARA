@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
+import Breadcrumb from '../components/Breadcrumb';
+import QuantityStepper from '../components/QuantityStepper';
 import Icon from '../components/Icon';
 import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
@@ -208,11 +210,10 @@ export default function BoxBuilderPage() {
       <div className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 py-8 pb-24 lg:pb-16">
         {/* Clean Header */}
         <div className="pb-6 border-b border-light-outline-variant mb-8">
-          <nav aria-label="Breadcrumb" className="text-body-sm text-light-on-surface-variant flex items-center gap-1.5 mb-2">
-            <Link to="/" className="hover:text-light-primary transition-colors">Home</Link>
-            <span>/</span>
-            <span className="text-light-on-surface">Build Your Box</span>
-          </nav>
+          <Breadcrumb
+            items={[{ label: 'Home', to: '/' }, { label: 'Build Your Box' }]}
+            className="mb-2"
+          />
           <h1 className="font-headline text-display-md-mobile lg:text-display-md text-light-on-surface">
             Build Your Own Dry Fruit Box
           </h1>
@@ -361,35 +362,15 @@ export default function BoxBuilderPage() {
                         <span className="text-body-sm text-light-on-surface-variant tabular-nums">
                           {count > 0 ? `${count * 150}g` : '150g / slot'}
                         </span>
-                        <div
-                          className="inline-flex items-center border border-light-outline-variant rounded-md bg-light-surface-container-lowest overflow-hidden shrink-0"
-                          role="group"
-                          aria-label={`${item.name} compartment count`}
-                        >
-                          <button
-                            type="button"
-                            disabled={count === 0}
-                            aria-label={`Remove one ${item.name} compartment`}
-                            onClick={() => handleRemoveItem(item.id)}
-                            className="w-10 h-10 flex items-center justify-center text-title-lg font-semibold hover:bg-light-surface-container disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                          >
-                            −
-                          </button>
-                          <span
-                            className="w-9 text-center text-title-sm font-semibold tabular-nums text-light-primary"
-                            aria-live="polite"
-                          >
-                            {count}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={`Add one ${item.name} compartment`}
-                            onClick={() => handleAddItem(item)}
-                            className="w-10 h-10 flex items-center justify-center text-title-lg font-semibold bg-light-primary text-light-on-primary hover:bg-light-primary-container active:scale-95 transition-all"
-                          >
-                            +
-                          </button>
-                        </div>
+                        <QuantityStepper
+                          value={count}
+                          decrementDisabled={count === 0}
+                          decrementLabel={`Remove one ${item.name} compartment`}
+                          incrementLabel={`Add one ${item.name} compartment`}
+                          groupLabel={`${item.name} compartment count`}
+                          onDecrement={() => handleRemoveItem(item.id)}
+                          onIncrement={() => handleAddItem(item)}
+                        />
                       </div>
                     </div>
                   );

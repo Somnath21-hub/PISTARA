@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import Pagination from '../components/Pagination';
 import Icon from '../components/Icon';
 import SEOHead from '../components/SEOHead';
+import usePagination from '../hooks/usePagination';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
 
@@ -31,12 +32,12 @@ export default function CustomerAccountPage() {
   } = useStore();
 
   const [activeTab, setActiveTab] = useState('orders');
-  const [orderPage, setOrderPage] = useState(1);
   const ORDERS_PER_PAGE = 4;
-  const paginatedOrders = useMemo(() => {
-    const start = (orderPage - 1) * ORDERS_PER_PAGE;
-    return orders.slice(start, start + ORDERS_PER_PAGE);
-  }, [orders, orderPage]);
+  const {
+    page: orderPage,
+    setPage: setOrderPage,
+    paginatedItems: paginatedOrders,
+  } = usePagination(orders, ORDERS_PER_PAGE, []);
   const [showAddAddr, setShowAddAddr] = useState(false);
   const [newAddr, setNewAddr] = useState({
     label: 'Home',

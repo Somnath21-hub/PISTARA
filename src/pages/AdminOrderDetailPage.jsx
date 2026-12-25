@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icon from '../components/Icon';
-import BrandLogo from '../components/BrandLogo';
+import AdminSidebar from '../components/AdminSidebar';
+import Breadcrumb from '../components/Breadcrumb';
 import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
@@ -110,67 +111,19 @@ export default function AdminOrderDetailPage() {
         robots="noindex, nofollow"
       />
 
-      {/* Sticky Sidebar */}
-      <aside className="lg:w-64 lg:sticky lg:top-0 lg:h-screen bg-light-primary text-light-on-primary flex flex-col justify-between p-4 lg:p-5 shrink-0 print:hidden">
-        <div className="flex flex-col gap-4 lg:gap-6">
-          <div className="flex items-center justify-between gap-3 pb-4 border-b border-light-primary-container">
-            <Link to="/admin" className="flex items-center gap-3 min-w-0">
-              <BrandLogo variant="mark" className="w-10 h-10" />
-              <div className="min-w-0">
-                <span className="font-headline text-headline-sm block leading-none truncate">Pistara</span>
-                <span className="text-label-sm text-light-on-primary-container">Merchant Console</span>
-              </div>
-            </Link>
-            <Link
-              to="/admin"
-              className="lg:hidden px-3 py-1.5 rounded bg-gold-accent text-light-primary text-label-sm font-semibold shrink-0"
-            >
-              Dashboard
-            </Link>
-          </div>
-
-          <nav aria-label="Admin Navigation" className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
-            <Link
-              to="/admin"
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-md text-label-md text-light-on-primary/90 hover:bg-light-primary-container hover:text-light-on-primary whitespace-nowrap transition-colors"
-            >
-              <Icon name="arrow_back" className="text-title-md" />
-              <span>Back to Dashboard</span>
-            </Link>
-            <Link
-              to="/admin#orders"
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-md text-label-md bg-gold-accent text-light-primary font-semibold whitespace-nowrap"
-            >
-              <Icon name="receipt_long" className="text-title-md" />
-              <span>Order Details</span>
-            </Link>
-          </nav>
-        </div>
-
-        <div className="hidden lg:flex flex-col gap-2 pt-4 border-t border-light-primary-container">
-          <Link
-            to="/"
-            className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-gold-accent text-light-primary text-label-md font-semibold hover:bg-light-secondary-container transition-colors"
-          >
-            <Icon name="storefront" className="text-title-md" />
-            <span>View Storefront</span>
-          </Link>
-        </div>
-      </aside>
+      <AdminSidebar mode="detail" />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="bg-light-surface-container-lowest/95 backdrop-blur-sm border-b border-light-outline-variant px-4 sm:px-6 py-3.5 sticky top-0 z-20 print:static">
           <div className="max-w-[1180px] mx-auto flex flex-wrap items-center justify-between gap-3">
-            <nav aria-label="Breadcrumb" className="text-body-sm text-light-on-surface-variant flex items-center gap-1.5">
-              <Link to="/admin" className="hover:text-light-primary transition-colors">Dashboard</Link>
-              <span>/</span>
-              <Link to="/admin#orders" className="hover:text-light-primary transition-colors">Orders</Link>
-              <span>/</span>
-              <span className="text-light-on-surface font-medium tabular-nums">
-                {order ? `#${order.id}` : 'Not Found'}
-              </span>
-            </nav>
+            <Breadcrumb
+              items={[
+                { label: 'Dashboard', to: '/admin' },
+                { label: 'Orders', to: '/admin#orders' },
+                { label: order ? `#${order.id}` : 'Not Found' },
+              ]}
+            />
 
             {order && (
               <div className="flex items-center gap-2 print:hidden">

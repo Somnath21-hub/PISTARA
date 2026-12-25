@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '../context/StoreContext';
 import { PRODUCTS } from '../data/catalog';
+import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 
 export default function ReviewModal() {
@@ -22,22 +23,8 @@ export default function ReviewModal() {
     }
   }, [reviewModalProduct]);
 
-  useEffect(() => {
-    if (!reviewModalProduct) return;
-    const prevFocus = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeBtnRef.current?.focus();
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setReviewModalProduct(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
-    };
-  }, [reviewModalProduct, setReviewModalProduct]);
+  const closeModal = useCallback(() => setReviewModalProduct(null), [setReviewModalProduct]);
+  useDialogBehavior(Boolean(reviewModalProduct), closeModal, closeBtnRef);
 
   if (!reviewModalProduct) return null;
 

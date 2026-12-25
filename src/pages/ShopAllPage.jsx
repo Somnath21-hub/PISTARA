@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import ProductCard from '../components/ProductCard';
 import Pagination from '../components/Pagination';
+import Breadcrumb from '../components/Breadcrumb';
 import Icon from '../components/Icon';
+import usePagination from '../hooks/usePagination';
 import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import { PRODUCTS, formatINR } from '../data/catalog';
@@ -36,13 +38,7 @@ export default function ShopAllPage() {
   const [sortBy, setSortBy] = useState('popular');
   const [viewMode, setViewMode] = useState('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [page, setPage] = useState(1);
   const PAGE_SIZE = 6;
-
-  // Reset to page 1 when filters/search/sort change
-  useEffect(() => {
-    setPage(1);
-  }, [query, selectedCats, maxPrice, minRating, inStockOnly, sortBy]);
 
   // Sync URL query param changes (including clearing filters on /shop)
   useEffect(() => {
@@ -98,10 +94,11 @@ export default function ShopAllPage() {
     return sorted;
   }, [query, selectedCats, maxPrice, minRating, inStockOnly, sortBy]);
 
-  const paginatedProducts = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return filteredProducts.slice(start, start + PAGE_SIZE);
-  }, [filteredProducts, page]);
+  const {
+    page,
+    setPage,
+    paginatedItems: paginatedProducts,
+  } = usePagination(filteredProducts, PAGE_SIZE, [query, selectedCats, maxPrice, minRating, inStockOnly, sortBy]);
 
   const recentViewedProducts = useMemo(
     () => recentlyViewed.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean).slice(0, 3),
@@ -220,11 +217,10 @@ export default function ShopAllPage() {
         {/* Breadcrumb & Title */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-light-outline-variant mb-6">
           <div>
-            <nav aria-label="Breadcrumb" className="text-body-sm text-light-on-surface-variant flex items-center gap-1.5 mb-2">
-              <Link to="/" className="hover:text-light-primary">Home</Link>
-              <span>/</span>
-              <span className="text-light-on-surface">Shop All Harvests</span>
-            </nav>
+            <Breadcrumb
+              items={[{ label: 'Home', to: '/' }, { label: 'Shop All Harvests' }]}
+              className="mb-2"
+            />
             <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
               All Dry Fruits, Nuts &amp; Gourmet Snacks
             </h1>
