@@ -1,327 +1,1350 @@
-# Abhishek's Changes — Pistara Frontend
+# Abhishek's Development Log — Pistara Frontend
 
-Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature updates made to the Pistara React + Vite + Tailwind CSS storefront.
+> My complete engineering contribution log documenting the development, optimization, refactoring, feature implementation, bug fixing, and technical improvements I made to the Pistara e-commerce frontend.
 
----
-
-## 1. Performance & Asset Optimization
-- **Converted all 14 product, category, hero, and brand images to WebP** (`public/images/*.webp`) and removed superseded PNG/JPG files (kept `public/favicon.png` and `public/apple-touch-icon.png` as PNG).
-  - Image payload reduced from **18.1 MB → 0.83 MB (-95.4%)**.
-  - Total `dist/` bundle reduced from **~19.5 MB → ~1.4 MB (-92.8%)**.
-- **Route-level code splitting** (`src/App.jsx`): Lazy-loaded secondary pages (`ShopAllPage`, `ProductDetailPage`, `BoxBuilderPage`, `CheckoutPage`, `CustomerAccountPage`, `MerchantAdminPage`, `AdminOrderDetailPage`) with a `<Suspense>` fallback.
-- **Vendor chunking** (`vite.config.js`): Separated `react`, `react-dom`, and `react-router-dom` into a dedicated `vendor` chunk for long-term browser caching.
-- **Font & LCP loading** (`index.html`):
-  - Preloaded the hero LCP image (`hero-brass-bowls.webp`).
-  - Restricted Material Symbols Outlined font to `wght,FILL@400,0..1` with `display=swap`.
-  - Loaded Google Fonts non-blocking with `<noscript>` fallback.
-- **Image attributes across all pages & components**: Added explicit `width`/`height`, `loading="eager"` on LCP hero/PDP images, and `loading="lazy" decoding="async"` on below-the-fold images.
-- **React & Storage optimizations**:
-  - `src/context/StoreContext.jsx`: Memoized context `value`, skipped redundant initial-mount `localStorage.setItem` writes, cleared toast timer on unmount, and added `normalizeImagePaths()` so returning users with cached `.png`/`.jpg` paths automatically resolve to `.webp`.
-  - `src/components/ProductCard.jsx`: Wrapped in `React.memo`.
-  - `src/components/FloatingSupport.jsx`: Added unmount cleanup for reply timeout.
-- **Static hosting headers & SPA fallback**:
-  - Added `public/_headers` (security headers + `Cache-Control: immutable` for `/assets/*`, 30-day cache for `/images/*`, `must-revalidate` for `/index.html`).
-  - Added `public/_redirects` (`/* /index.html 200`).
+**Developer:** Abhishek  
+**Project:** Pistara  
+**Role:** Frontend Developer / Full-Stack Product Engineering  
+**Tech Stack:** React, Vite, Tailwind CSS, JavaScript  
+**Website:** https://pistara.in/
 
 ---
 
-## 2. SEO & Technical Discoverability
-- **`index.html`**: Added meta description, canonical URL (`https://pistara.in/`), `robots`, Open Graph tags, Twitter/X Card tags, and Schema.org JSON-LD (`Organization` + `WebSite` with `SearchAction`).
-- **`public/robots.txt`**: Allows public routes, disallows `/admin`, `/checkout`, `/account`, and links to the sitemap.
-- **`public/sitemap.xml`**: Lists all 11 public URLs (`/`, `/shop`, `/build-box`, and all 8 `/product/:slug` pages).
-- **`src/components/SEOHead.jsx`**: Zero-dependency route metadata and JSON-LD helper:
-  - Sets unique `<title>`, description, canonical, OG/Twitter tags, and `robots` (`noindex, nofollow` on private routes).
-  - Outputs `BreadcrumbList` on `/shop` and `Product` (`AggregateOffer` with exact catalog INR prices and `InStock`) + `BreadcrumbList` on `/product/:slug`.
-- **Invalid product slug fix** (`src/pages/ProductDetailPage.jsx`): Replaced silent fallback to `PRODUCTS[0]` with a proper `Harvest Not Found` view (`noindex, follow`).
+## Table of Contents
+
+1. [My Contribution Overview](#1-my-contribution-overview)
+2. [Performance Engineering](#2-performance-engineering)
+3. [SEO Implementation](#3-seo-implementation)
+4. [Accessibility & Bug Fixes](#4-accessibility--bug-fixes)
+5. [UI/UX Improvements](#5-uiux-improvements)
+6. [Product Detail Experience](#6-product-detail-experience)
+7. [Build Your Own Dry Fruit Box](#7-build-your-own-dry-fruit-box)
+8. [Product Reviews & Ratings](#8-product-reviews--ratings)
+9. [Reusable Pagination System](#9-reusable-pagination-system)
+10. [Merchant Admin Dashboard](#10-merchant-admin-dashboard)
+11. [Order Management System](#11-order-management-system)
+12. [Customer Management](#12-customer-management)
+13. [Customer Messaging System](#13-customer-messaging-system)
+14. [Inventory Management](#14-inventory-management)
+15. [Product Catalog Management](#15-product-catalog-management)
+16. [Dynamic Category Management](#16-dynamic-category-management)
+17. [Coupon Management](#17-coupon-management)
+18. [Shared Utilities & Code Quality](#18-shared-utilities--code-quality)
+19. [Frontend Architecture & Refactoring](#19-frontend-architecture--refactoring)
+20. [Admin Component Modularization](#20-admin-component-modularization)
+21. [Application Routes I Worked On](#21-application-routes-i-worked-on)
+22. [Build & Verification Results](#22-build--verification-results)
+23. [Pending Improvements](#23-pending-improvements)
+24. [My Git Commit History](#24-my-git-commit-history)
 
 ---
 
-## 3. Accessibility (WCAG 2.2 AA) & Bug Fixes
-- **`src/components/StoreLayout.jsx`**: Added skip-to-main-content link, `id="main-content"`, and `overflow-x-clip`.
-- **`src/index.css`**: Added visible `:focus-visible` outlines (and removed `input:focus { outline: none; }` so keyboard users always see focus on form controls), defined missing `@keyframes fade-in` for `Toast.jsx`, and added lightweight box texture utilities + `slot-pop` animation (honoring `prefers-reduced-motion`).
-- **Dialog focus management**: Added `Escape` key close, body scroll lock, focus-to-close on open, and focus restore on close via the shared `useDialogBehavior` hook (`CartDrawer`, `WishlistDrawer`, `ReviewModal`, and `Header` mobile menu).
-- **ARIA & semantic fixes**: Added `aria-label`, `aria-pressed`, `aria-expanded`, `aria-current`, `role="tablist"`/`role="tab"`/`role="tabpanel"` (account tabs), and fixed heading level hierarchy skips.
-- **`src/pages/CheckoutPage.jsx`**: Added inline validation for contact, address, and 6-digit PIN code with `aria-invalid` / `role="alert"` (errors clear as you type), disabled empty-cart checkout instead of creating a fake order, labeled Step 4 (`4. Apply Offers & Coupon`), and added `autoComplete` attributes.
-- **`src/pages/ShopAllPage.jsx`**: Fixed URL sync bug so navigating from `/shop?cat=almonds` back to `/shop` resets category filters; `Reset All Filters` also resets sort order.
-- **`src/components/ScrollToTop.jsx`**: Added retry check so hash links (`/#hampers`, `/#offers`, `/#why-us`) scroll reliably after lazy route loads.
-- **`src/components/Toast.jsx`**: Constrained mobile width to avoid overlapping floating support buttons.
+## 1. My Contribution Overview
+
+During my development work on Pistara, I worked on transforming the existing React storefront into a more structured e-commerce application with a dedicated merchant administration system.
+
+My work covered multiple engineering areas:
+
+- Frontend performance optimization.
+- Image optimization and asset management.
+- Technical SEO implementation.
+- Accessibility improvements.
+- Responsive UI/UX refinement.
+- Product detail experience.
+- Build-your-own product functionality.
+- Product reviews and ratings.
+- Reusable component architecture.
+- Merchant dashboard development.
+- Order management and fulfillment.
+- Customer management.
+- Customer messaging interface.
+- Inventory CRUD operations.
+- Dynamic product catalog management.
+- Dynamic category management.
+- Coupon management.
+- CSV export utilities.
+- Code deduplication and refactoring.
+- Build and route verification.
+
+My focus was not just adding new screens. I also worked on improving the maintainability, performance, accessibility, and structure of the existing application.
 
 ---
 
-## 4. UI Polish & Cleanup
-- **Aligned container widths** (`HomePage.jsx` `#box-builder`, `BoxBuilderPage.jsx`) to `max-w-[1280px]` to match the navbar, hero, and all sections.
-- **Refined `Header.jsx`**: Added subtle frosted translucent sticky bar (`bg-light-surface/95 backdrop-blur-sm`) and tightened 320px mobile spacing.
-- **Refined `ProductCard.jsx`**: Subtle hover lift, stronger title hierarchy, larger button padding (`py-2.5`), press feedback, and cleaner `View` CTA.
-- **Refined `HomePage.jsx`, `ProductDetailPage.jsx`, `Footer.jsx`**: Elevated hero badge, smooth category arrow hover glide, subtle hover transitions on coupon/hamper/review cards and footer links.
-- **Removed unused Quick View modal**:
-  - Deleted `src/components/QuickViewModal.jsx`.
-  - Removed `<QuickViewModal />` from `src/App.jsx` and dead `quickView` / `setQuickView` state from `src/context/StoreContext.jsx`.
+## 2. Performance Engineering
+
+### 2.1 Image Optimization
+
+I converted 14 product, category, hero, and brand images into WebP format.
+
+I also removed superseded PNG/JPG assets while retaining PNG formats for the favicon and Apple touch icon.
+
+**Results recorded:**
+
+| Metric | Before | After |
+|---|---:|---:|
+| Image payload | 18.1 MB | 0.83 MB |
+| Reduction | — | 95.4% |
+| Total dist bundle | ~19.5 MB | ~1.4 MB |
+| Reduction | — | 92.8% |
+
+### 2.2 Route-Level Code Splitting
+
+I implemented lazy loading in `src/App.jsx`.
+
+Pages converted to lazy-loaded routes:
+
+- ShopAllPage.
+- ProductDetailPage.
+- BoxBuilderPage.
+- CheckoutPage.
+- CustomerAccountPage.
+- MerchantAdminPage.
+- AdminOrderDetailPage.
+
+I also implemented React Suspense fallbacks.
+
+### 2.3 Vendor Chunking
+
+I updated `vite.config.js` to separate:
+
+- React.
+- React DOM.
+- React Router DOM.
+
+This improves the separation of application code and core dependencies.
+
+### 2.4 LCP & Font Optimization
+
+I updated `index.html` to:
+
+- Preload the hero LCP image.
+- Restrict Material Symbols font variants.
+- Load Google Fonts asynchronously.
+- Add a `noscript` fallback.
+
+### 2.5 Image Loading Optimization
+
+I added:
+
+- Explicit image width and height.
+- Eager loading for important hero and product-detail images.
+- Lazy loading for below-the-fold images.
+- Asynchronous image decoding.
+
+### 2.6 React & Storage Optimization
+
+I improved `StoreContext.jsx` by:
+
+- Memoizing context values.
+- Avoiding redundant initial localStorage writes.
+- Cleaning up toast timers.
+- Adding `normalizeImagePaths()` for cached PNG/JPG path compatibility.
+
+I also:
+
+- Wrapped ProductCard in `React.memo`.
+- Added timeout cleanup to FloatingSupport.
+
+### 2.7 Static Hosting Configuration
+
+I created:
+
+- `public/_headers`
+- `public/_redirects`
+
+Configured security headers, caching policies and SPA fallback behavior.
 
 ---
 
-## 5. Single Product View by ID
-- **`src/components/ProductCard.jsx`**: Replaced the `Quick View` popup button with a **`View`** `<Link>` navigating directly to `/product/${product.id}?weight=${selectedWeight}`.
-- **`src/pages/ProductDetailPage.jsx`**: Resolves products by either `id` or `slug` (`p.id === slug || p.slug === slug`), pre-selects `?weight=` when provided, and keeps canonical URLs pointing to `/product/${product.slug}`.
+## 3. SEO Implementation
+
+I worked on implementing technical SEO across the storefront.
+
+### 3.1 Global Metadata
+
+Updated `index.html` with:
+
+- Meta description.
+- Canonical URL.
+- Robots metadata.
+- Open Graph tags.
+- Twitter/X Card metadata.
+- Organization JSON-LD.
+- Website JSON-LD.
+- SearchAction schema.
+
+### 3.2 SEO Files
+
+Created:
+
+- `public/robots.txt`
+- `public/sitemap.xml`
+
+The sitemap contains 11 documented public URLs.
+
+### 3.3 Dynamic SEO Component
+
+Created:
+
+`src/components/SEOHead.jsx`
+
+Implemented:
+
+- Dynamic page titles.
+- Dynamic descriptions.
+- Canonical URLs.
+- Open Graph metadata.
+- Twitter metadata.
+- Robots directives.
+- BreadcrumbList JSON-LD.
+- Product JSON-LD.
+- AggregateOffer schema.
+- Product availability metadata.
+
+### 3.4 Invalid Product Handling
+
+Updated ProductDetailPage to prevent invalid product URLs from silently displaying the first catalog product.
+
+Added a proper Harvest Not Found state.
 
 ---
 
-## 6. Build Your Own Dry Fruit Box
-- **`src/data/catalog.js`**: Enriched `BOX_BUILDER_ITEMS` with `category`, `origin`, `tag`, `proteinPer100g`, and `caloriesPer100g` (fixed `b-trail` short label from `Seeds Mix` to `Trail Mix`).
-- **`src/pages/BoxBuilderPage.jsx` & `src/pages/HomePage.jsx`**:
-  - Cleaned up clutter to keep a calm 3-step studio (**1. Box Size & Finish**, **2. Pick Dry Fruits**, **3. Optional Gift Note**).
-  - Enlarged dry-fruit cards (`grid-cols-1 sm:grid-cols-2`, larger thumbnails, non-truncated names), enlarged **`−` / `count` / `+`** steppers (`w-10 h-10`), and enlarged live box tray compartments (`h-28`–`h-32`).
-  - Fixed `+` / `−` behavior: removed nested `setState` calls and kept `+` always active—filling empty slots first, then auto-expanding box size (`4 → 6 → 8` on homepage, `4 → 6 → 9` in studio) with newly opened slots starting empty.
-  - Kept `Clear`, `Surprise Me`, individual slot `×` remove buttons, quantity stepper, `Add to Bag`, and `Buy Now`.
+## 4. Accessibility & Bug Fixes
+
+### 4.1 Accessibility Improvements
+
+I improved accessibility through:
+
+- Skip-to-main-content navigation.
+- Visible keyboard focus indicators.
+- Semantic HTML.
+- ARIA attributes.
+- Improved heading hierarchy.
+- Reduced-motion support.
+- Accessible dialog behavior.
+
+### 4.2 Shared Dialog Hook
+
+Created:
+
+`src/hooks/useDialogBehavior.js`
+
+Implemented:
+
+- Escape key handling.
+- Body scroll locking.
+- Focus management.
+- Focus restoration.
+
+Integrated it into:
+
+- CartDrawer.
+- WishlistDrawer.
+- ReviewModal.
+- Header mobile menu.
+
+### 4.3 Checkout Improvements
+
+Implemented:
+
+- Contact validation.
+- Address validation.
+- Six-digit PIN validation.
+- Inline error messages.
+- ARIA validation attributes.
+- Empty-cart checkout protection.
+- Autocomplete attributes.
+
+### 4.4 Other Fixes
+
+- Fixed ShopAll URL and category filter synchronization.
+- Fixed Reset All Filters behavior.
+- Improved hash-based scrolling after lazy loading.
+- Fixed Toast mobile layout.
+- Added missing fade-in animation.
+- Improved focus visibility for form controls.
 
 ---
 
-## 7. Flipkart-Style Ratings, Reviews & Profile Avatars
-- **`src/data/catalog.js`**: Expanded `INITIAL_REVIEWS` to 12 varied reviews (5★, 4★, 3★) across products (`kaju`, `mamra`, `pista`, `walnut`, `dates`, `figs`, hampers, custom box) with `title`, `packSize`, `helpful`, `notHelpful`, `date`, and `avatar`.
-- **Created 4 local lightweight SVG profile avatars** in `public/images/` (`avatar-f1.svg`, `avatar-m1.svg`, `avatar-f2.svg`, `avatar-m2.svg`; ~0.8–1.0 KB each).
-- **`src/pages/ProductDetailPage.jsx`**:
-  - Built Flipkart-style summary panel with overall rating, clickable 5★–1★ horizontal breakdown bars, and **Rate Product** button.
-  - Added star filter pills (`All`, `5★`–`1★`), **Certified Buyers** toggle, sort dropdown (`Most Helpful`, `Newest First`, `Highest Rated`, `Lowest Rated`), colored rating pills, reviewer avatar `<img>`, name, city, date, pack size, and interactive Helpful / Not Helpful voting.
-  - Enabled pagination (`3` reviews per page) across all product pages.
-- **`src/components/ReviewModal.jsx` & `src/context/StoreContext.jsx`**: Added optional **Review Headline** input and `localStorage` review hydration merge so returning users receive enriched reviews and avatars without losing submitted reviews.
+## 5. UI/UX Improvements
+
+I refined the existing interface without changing its overall design direction.
+
+### Header
+
+- Sticky navigation.
+- Translucent background.
+- Backdrop blur.
+- Improved mobile spacing.
+
+### Product Cards
+
+- Hover lift.
+- Improved title hierarchy.
+- Better button spacing.
+- Press feedback.
+- Cleaner View CTA.
+
+### Storefront
+
+- Refined homepage hero badge.
+- Improved category hover transitions.
+- Polished coupon cards.
+- Improved hamper cards.
+- Improved review cards.
+- Refined footer interactions.
+
+### Layout
+
+Standardized major container widths to `max-w-[1280px]`.
+
+### Quick View Removal
+
+Removed the unused QuickViewModal and its associated state.
+
+Replaced the popup-based experience with dedicated product detail navigation.
 
 ---
 
-## 8. Pagination
-- **Created `src/components/Pagination.jsx`**: Reusable, accessible pagination bar (`Prev`, page numbers, `Next`, *"Showing X–Y of Z"*); auto-hides when items fit on a single page.
-- Integrated into:
-  - **`src/pages/ShopAllPage.jsx`** (6 products/page, resets on filter/search/sort).
-  - **`src/pages/ProductDetailPage.jsx`** (3 reviews/page, resets on filter/sort/product change).
-  - **`src/pages/MerchantAdminPage.jsx`** (5 orders/page, resets on status filter/search).
-  - **`src/pages/CustomerAccountPage.jsx`** (4 orders/page).
+## 6. Product Detail Experience
+
+I replaced the Quick View popup with a dedicated product detail experience.
+
+### Features
+
+- Direct product navigation.
+- Product resolution by ID or slug.
+- Selected pack-size query parameter.
+- Dynamic product information.
+- Canonical URL based on product slug.
+
+### Route
+
+`/product/:slug`
+
+### Query Parameter
+
+`?weight=`
 
 ---
 
-## 9. Merchant Admin Dashboard Upgrades (`src/pages/MerchantAdminPage.jsx`)
-- **Sticky sidebar** with live pending-dispatch badge on *Orders*, low-stock alert dot on *Inventory*, hub status indicator, and *View Storefront* link.
-- **Sticky top bar** with `Cashfree Live` pill and live order search (ID, customer, city, item).
-- **Executive KPI row** with tinted icon badges (*Gross Revenue*, *Pending Dispatch*, *Avg Order Value*, *Low-Stock Alerts*).
-- **Interactive Revenue & Orders Chart** (zero external chart libs): Toggle **Revenue / Orders** and **7D / 30D**, hover/focus/click any bar to inspect exact revenue and orders, peak day highlighted.
-- **Live Split Summary Bars**: *Order Fulfillment Split* (Packing / Dispatched / Delivered) and *Payment Method Split* (Prepaid vs COD).
-- **Refined Orders Table**: Status filter pills with live counts, **Export CSV** button for filtered orders, stacked columns, empty-filter state, pagination, and **`Action → View`** links navigating directly to the dedicated order detail page (slide-over drawer popup removed).
-- **Upgraded Inventory & Coupons panels**: Status pills (`Healthy` / `Moderate` / `Low Stock`), warning tint when `≤ 25 kg`, `−5` / `+10` kg buttons, clean *Active*/*Paused* badges, and inline *+ New Coupon* form.
+## 7. Build Your Own Dry Fruit Box
+
+I improved the existing box-builder experience.
+
+### Catalog Improvements
+
+Enriched `BOX_BUILDER_ITEMS` with:
+
+- Category.
+- Origin.
+- Tag.
+- Protein per 100g.
+- Calories per 100g.
+
+### Three-Step Experience
+
+1. Box Size & Finish.
+2. Pick Dry Fruits.
+3. Optional Gift Note.
+
+### UI Improvements
+
+- Larger fruit cards.
+- Improved thumbnails.
+- Non-truncated names.
+- Larger quantity steppers.
+- Larger live box compartments.
+
+### Quantity Logic
+
+Fixed nested state updates and improved automatic box expansion.
+
+Homepage progression:
+
+`4 → 6 → 8`
+
+Dedicated builder progression:
+
+`4 → 6 → 9`
+
+### Retained Features
+
+- Clear.
+- Surprise Me.
+- Slot removal.
+- Quantity stepper.
+- Add to Bag.
+- Buy Now.
 
 ---
 
-## 10. Dedicated Admin Order Details Page (`src/pages/AdminOrderDetailPage.jsx`)
-- Added dedicated lazy-loaded route **`/admin/orders/:orderId`** (`noindex, nofollow`) replacing the slide-over drawer popup.
-- Sticky Merchant Console sidebar with *Back to Dashboard*, *Order Details*, and *View Storefront* navigation.
-- Breadcrumb (`Dashboard / Orders / #ID`), **Print** summary button, and **Order Total** summary.
-- **Interactive 3-stage fulfillment progress bar** (`Packing` → `Dispatched` → `Delivered`) clickable to update status in one tap.
-- **Stage-specific fulfillment panel** (`updateOrderDispatch` in `StoreContext.jsx`, persisted to `localStorage`):
-  - **Packing**: Clean *Currently Packing* card with **Move to Dispatched →** button (Tracking & Dispatch form intentionally hidden during packing).
-  - **Dispatched**: Full **Tracking & Dispatch** form with **Update Status** select, **Courier Partner** select, **Tracking ID / AWB** input (≥ 4 chars validation + 1-click copy), **ETA** input, and **Save Dispatch & Tracking**.
-  - **Delivered**: Clean **Delivery Outcome** selector with **Delivery Successful** (`check_circle`) and **Delivery Failed** (`cancel`) cards, descriptions, optional delivery note/reason, and save action.
-- Complete order data grid: **Order Items** & **Payment Breakdown** (subtotal, discount, GST 5% included, shipping, payment method, grand total) on the left; **Customer** (`Call` / `WhatsApp`), **Delivery Address**, and **Order Metadata** (Order ID, City, Coupon, Placed date) on the right.
-- Clean **Order Not Found** state for invalid order IDs.
+## 8. Product Reviews & Ratings
+
+I expanded the product review experience.
+
+### Review Data
+
+Expanded the initial review dataset to 12 varied reviews across products.
+
+Included:
+
+- Ratings.
+- Headlines.
+- Pack sizes.
+- Helpful counts.
+- Not-helpful counts.
+- Dates.
+- Avatars.
+
+### Avatar Assets
+
+Created four local SVG avatars:
+
+- `avatar-f1.svg`
+- `avatar-m1.svg`
+- `avatar-f2.svg`
+- `avatar-m2.svg`
+
+### Review Interface
+
+Implemented:
+
+- Overall rating summary.
+- Rating breakdown.
+- Star filters.
+- Certified Buyers toggle.
+- Sorting.
+- Reviewer avatars.
+- Review metadata.
+- Helpful voting.
+- Not Helpful voting.
+- Pagination.
+- Rate Product action.
+
+### Review Persistence
+
+Updated ReviewModal and StoreContext to support review headlines and localStorage hydration.
 
 ---
 
-## 11. Removed Separate Customer Tracking Page
-- Deleted `src/pages/OrderTrackingPage.jsx` and removed the `Customer Tracking` / `Customer View` buttons from `AdminOrderDetailPage.jsx`.
-- Replaced the standalone page with an embedded **Shipment Timeline** inside the `Dispatched` **Tracking & Dispatch** panel on `/admin/orders/:orderId` and inline courier/AWB/ETA details directly on each order card inside `CustomerAccountPage.jsx`.
-- Updated `AnnouncementBar.jsx`, `Footer.jsx`, `Header.jsx`, `CheckoutPage.jsx`, and `public/robots.txt` to remove dead `/track-order` links (kept redirect `/track-order` → `/account` in `App.jsx` for old bookmarks).
+## 9. Reusable Pagination System
+
+Created:
+
+`src/components/Pagination.jsx`
+
+Also created:
+
+`src/hooks/usePagination.js`
+
+### Features
+
+- Previous and Next controls.
+- Page numbers.
+- Range summary.
+- Automatic reset after filtering.
+- Automatic reset after searching.
+- Automatic reset after sorting.
+
+### Integration
+
+| Page | Items Per Page |
+|---|---:|
+| ShopAllPage | 6 |
+| ProductDetailPage | 3 |
+| MerchantAdminPage | 5 |
+| CustomerAccountPage | 4 |
 
 ---
 
-## 12. Component Architecture & Refactoring
-- **New custom hooks (`src/hooks/`)**:
-  - `useDialogBehavior.js`: Shared accessible dialog/drawer behavior (`Escape`, scroll lock, focus-to-close, focus restore) replacing duplicated effects in `CartDrawer`, `WishlistDrawer`, `ReviewModal`, and `Header`.
-  - `usePagination.js`: Shared pagination state, auto-reset on filter/search/sort changes, and slicing replacing duplicated logic in `ShopAllPage`, `ProductReviews`, `MerchantAdminPage`, and `CustomerAccountPage`.
-- **New reusable UI components (`src/components/`)**:
-  - `Breadcrumb.jsx`: Shared accessible breadcrumb trail across `ShopAllPage`, `ProductDetailPage`, `BoxBuilderPage`, and `AdminOrderDetailPage`.
-  - `QuantityStepper.jsx`: Shared `−` / count / `+` stepper reused in `HomeBoxBuilder` and `BoxBuilderPage`.
-  - `AdminSidebar.jsx`: Shared sticky Merchant Console sidebar for both `MerchantAdminPage` (`mode="dashboard"`) and `AdminOrderDetailPage` (`mode="detail"`).
-- **Split oversized pages into focused feature components**:
-  - `HomeBoxBuilder.jsx` extracted from `HomePage.jsx` (`1,073 → 635` lines, **-40.8%**).
-  - `ProductReviews.jsx` extracted from `ProductDetailPage.jsx` (`819 → 490` lines, **-40.2%**).
-  - `AdminRevenueChart.jsx` extracted from `MerchantAdminPage.jsx` (`987 → 720` lines, **-27.1%**).
-- **Verification**: `npm run build` succeeded in **2.53s** and **26/26** static, SEO, security, and SSR route checks passed (including valid/invalid product & order ID routes, all 3 fulfillment stages, heading hierarchy, image `alt` + dimensions, and zero broken links or `console.*` calls).
+## 10. Merchant Admin Dashboard
+
+I upgraded the merchant dashboard into a more comprehensive operational interface.
+
+### Sidebar
+
+- Sticky sidebar.
+- Pending-dispatch count.
+- Low-stock alert.
+- Hub status.
+- Storefront navigation.
+
+### Dashboard KPI Cards
+
+- Gross Revenue.
+- Pending Dispatch.
+- Average Order Value.
+- Low-Stock Alerts.
+
+### Revenue Chart
+
+Created:
+
+`src/components/AdminRevenueChart.jsx`
+
+Features:
+
+- Revenue and Orders toggle.
+- 7-day and 30-day views.
+- Interactive chart bars.
+- Hover/focus/click inspection.
+- Exact values.
+- Peak-day highlighting.
+
+### Operational Summaries
+
+Implemented:
+
+- Order fulfillment split.
+- Payment method split.
+- Packing.
+- Dispatched.
+- Delivered.
+- Prepaid.
+- COD.
+
+### Orders Table
+
+- Status filters.
+- CSV export.
+- Pagination.
+- Empty state.
+- Dedicated order detail links.
+
+### Inventory & Coupons
+
+Improved dashboard panels with:
+
+- Stock health badges.
+- Quick stock adjustment.
+- Coupon status.
+- New coupon form.
+- Management navigation.
 
 ---
 
-## 13. Section-Based Page Componentization
-- **Shared heading component (`src/components/SectionHeading.jsx`)**: Reusable section header supporting `eyebrow`, `title`, `subtitle`, `align` (`left`/`center`), `breakpoint` (`sm`/`lg`), `action`, and `className` — replaced 5 duplicated heading blocks across Home sections.
-- **Extracted 30 independent section components under `src/components/sections/`** (preserving exact UI, section order, routes, and business logic):
-  - **`home/` (8 sections)**: `HeroSection`, `CategorySection`, `BestsellersSection`, `OffersSection`, `WhyChooseUsSection`, `HampersSection`, `ReviewsSection`, `SubscriptionSection` (isolated local slider, filter/sort, and subscription frequency state).
-  - **`shop/` (3 sections)**: `ShopFiltersPanel`, `ShopResultsSection`, `RecentlyViewedSection`.
-  - **`product-details/` (3 sections)**: `ProductOverviewSection` (owns local PIN checker state), `ProductNutritionSection`, `FrequentlyBoughtSection`.
-  - **`box-builder/` (2 sections)**: `BoxBuilderControlsSection`, `BoxBuilderPreviewSection`.
-  - **`checkout/` (2 sections)**: `CheckoutFormSection`, `CheckoutSummarySection`.
-  - **`account/` (4 sections)**: `AccountOrdersSection`, `AccountSubscriptionsSection`, `AccountAddressesSection` (owns local add-address form state), `AccountWishlistSection`.
-  - **`admin/` (8 sections)**: `AdminKpiSection`, `AdminSplitBarsSection`, `AdminOrdersSection`, `AdminInventorySection`, `AdminCouponsSection` (owns local coupon form state), `OrderFulfillmentSection` (owns local dispatch/delivery form state), `OrderItemsPaymentSection`, `OrderCustomerMetaSection`.
-- **Refactored all 8 pages into clean section compositions** (**4,667 → 1,537 lines, -67.1%**):
-  - `HomePage.jsx`: `635 → 56` lines (**-91.2%**)
-  - `AdminOrderDetailPage.jsx`: `728 → 146` lines (**-79.9%**)
-  - `MerchantAdminPage.jsx`: `720 → 186` lines (**-74.2%**)
-  - `CustomerAccountPage.jsx`: `523 → 162` lines (**-69.0%**)
-  - `CheckoutPage.jsx`: `582 → 181` lines (**-68.9%**)
-  - `BoxBuilderPage.jsx`: `566 → 278` lines (**-50.9%**)
-  - `ProductDetailPage.jsx`: `490 → 250` lines (**-49.0%**)
-  - `ShopAllPage.jsx`: `423 → 278` lines (**-34.3%**)
-- **Reused existing shared components unchanged**: `StoreLayout`, `SEOHead`, `Icon`, `BrandLogo`, `Breadcrumb`, `Pagination`, `QuantityStepper`, `ProductCard`, `HomeBoxBuilder`, `ProductReviews`, `AdminSidebar`, `AdminRevenueChart`, `usePagination`, and `useDialogBehavior`.
-- **Verification**: `npm run build` succeeded in **2.34s** (96 modules, 14 assets in `dist/assets/`), and **22/22** static & Vite SSR checks passed across all 15 route/state combinations (single `<h1>`, `alt`/`width`/`height` on all `<img>` tags, exact section ordering, zero `console.*`/XSS sinks, zero React 18 `fetchPriority` JSX props, all `/images/*` assets verified, and stage-specific admin fulfillment guards confirmed).
+## 11. Order Management System
+
+Created:
+
+`src/pages/AdminOrderDetailPage.jsx`
+
+Route:
+
+`/admin/orders/:orderId`
+
+### Order Details
+
+Implemented:
+
+- Breadcrumb navigation.
+- Print action.
+- Order total.
+- Customer details.
+- Delivery address.
+- Order items.
+- Payment breakdown.
+- Order metadata.
+
+### Fulfillment Workflow
+
+Three stages:
+
+1. Packing.
+2. Dispatched.
+3. Delivered.
+
+### Packing
+
+- Currently Packing.
+- Move to Dispatched.
+
+### Dispatched
+
+- Courier Partner.
+- Tracking ID / AWB.
+- Tracking validation.
+- Copy tracking ID.
+- ETA.
+- Save Dispatch & Tracking.
+
+### Delivered
+
+- Delivery Successful.
+- Delivery Failed.
+- Optional delivery note.
+- Failure reason.
+
+### State Management
+
+Added `updateOrderDispatch()` to StoreContext.
+
+### Tracking Page Removal
+
+Removed the separate customer tracking page and integrated shipment details into the account and admin order experiences.
+
+Kept the old route redirect:
+
+`/track-order` → `/account`
 
 ---
 
-## 14. Dedicated Admin Orders Page (`/admin/orders`) & UX Polish
-- **New lazy-loaded route `/admin/orders`** (`src/pages/AdminOrdersPage.jsx`, `noindex, nofollow` via `SEOHead`, wired in `src/App.jsx`).
-- **Shared CSV export helper** (`src/utils/exportOrdersCsv.js`): Extracted duplicated CSV export logic from `MerchantAdminPage.jsx` so both dashboard and orders queue reuse one helper.
-- **Updated navigation (`src/components/AdminSidebar.jsx`, `MerchantAdminPage.jsx`, `AdminOrderDetailPage.jsx`)**:
-  - Added `mode="orders"` to `AdminSidebar` and linked **Orders** directly to `/admin/orders` across all admin pages (retaining the live pending-dispatch count badge).
-  - Added **View All →** link next to *Recent Orders* on `MerchantAdminPage.jsx`.
-  - Updated the `Orders` breadcrumb on `AdminOrderDetailPage.jsx` to link to `/admin/orders`.
-- **Progressive-disclosure filter toolbar** (`src/components/sections/admin/AdminOrdersFilters.jsx`):
-  - **Primary single-row toolbar**: Search (Order ID, customer, phone, city, AWB, courier, coupon, item name), **Payment** (`All`, `Prepaid`, `COD Only`, `UPI`, `Card`, `NEFT`), **Order Value** (`All Values`, `Under ₹1,500`, `₹1,500 – ₹5,000`, `₹5,000+`), **Sort** (`Newest`, `Oldest`, `Value: High–Low`, `Value: Low–High`, `Customer: A–Z`), and a **`More Filters`** toggle with active-filter count badge.
-  - **Expandable secondary filters**: **Courier** (dynamic from orders), **City** (dynamic from orders), **Coupon** (`With Coupon` / `No Coupon`), **Address Type** (`Home` / `Office`), **From / To Date**, and one-click **Quick Date presets** (`Today`, `Last 7 Days`, `Last 30 Days`, `Clear dates`).
-  - Removable active filter chips and **`Reset all`** stay visible even when `More Filters` is collapsed.
-- **UX & scannability upgrades** (`src/components/sections/admin/AdminOrdersSection.jsx`, `AdminOrdersPage.jsx`):
-  - Eliminated 3× duplicate status controls on `/admin/orders`: the **4 clickable status summary cards** (`All Orders`, `Packing`, `Dispatched`, `Delivered` with `%` share of queue) act as the single source of truth (`showStatusPills={false}` on `/admin/orders`, kept on dashboard).
-  - Added optional **`Courier & AWB` column** (`showLogistics`), live **filtered order count & total value badge** (e.g. `4 orders · ₹22,735`), amber **COD badges** vs green **Paid** badges, subtle left-border status accents (`warning`/`gold-accent`/`success`), `date · time`, `Home`/`Office`, and coupon metadata.
-  - Added **`Rows per page` selector** (`5`, `10`, `25`, `50`) and always-visible range summary alongside `<Pagination />`, auto-resetting to page 1 on any filter/search/sort/page-size change.
-  - Improved no-results empty state with a clearer message and primary `Reset All Filters` button.
-- **Verification**: `npm run build` succeeded in **2.44s** (`AdminOrdersPage` lazy chunk: `16.34 kB` / `4.75 kB` gzip) and **23/23** static & Vite SSR checks passed (including `/admin/orders` asserting no duplicate status dropdown/pills, presence of `Courier & AWB`, `More Filters`, `Orders per page`, range summary, and `Export CSV`).
+## 12. Customer Management
+
+Created:
+
+`src/utils/adminCustomers.js`
+
+### Customer Utility Functions
+
+- `getCustomerKey()`
+- `aggregateCustomers()`
+- `getCustomerAvatar()`
+- `exportCustomersCsv()`
+
+### Customer Aggregation
+
+Implemented derived metrics for:
+
+- Orders.
+- Total spent.
+- Discounts.
+- Average order value.
+- Active orders.
+- Delivered orders.
+- Prepaid and COD.
+- Addresses.
+- Coupons.
+- Top products.
+- First and last order dates.
+
+### Customer Directory
+
+Created:
+
+`src/pages/AdminCustomersPage.jsx`
+
+Route:
+
+`/admin/customers`
+
+Features:
+
+- Customer KPIs.
+- Search.
+- Status filters.
+- Spend filters.
+- Sorting.
+- City filtering.
+- Payment preference.
+- Address type.
+- Coupon usage.
+- Active filter chips.
+- CSV export.
+- Pagination.
+
+### Customer Profile
+
+Created:
+
+`src/pages/AdminCustomerDetailPage.jsx`
+
+Route:
+
+`/admin/customers/:customerKey`
+
+Features:
+
+- Customer avatar.
+- Call.
+- WhatsApp.
+- Print.
+- KPI cards.
+- Orders.
+- Addresses.
+- Most Ordered Products.
+- Coupons & Summary.
+- Customer Not Found state.
 
 ---
 
-## 15. Admin Customers Directory, Detail Page & Profile Avatars
-- **Shared customer utility (`src/utils/adminCustomers.js`)**:
-  - `getCustomerKey()` normalizes phone numbers to accurately group repeat orders (e.g., Ananya Sharma's 2 orders into 1 customer profile).
-  - `aggregateCustomers()` derives real metrics only: `orderCount`, `totalSpent`, `totalDiscount`, `avgOrderValue`, `activeCount`, `deliveredCount`, `prepaidCount`, `codCount`, `addresses`, `couponsUsed`, `topProducts`, `firstOrderDate`, `lastOrderDate`, and `avatar`.
-  - `getCustomerAvatar()` maps customers to the existing local SVG avatars (`/images/avatar-f1.svg`, `/images/avatar-m1.svg`, `/images/avatar-f2.svg`, `/images/avatar-m2.svg`) with a deterministic hash fallback for newly placed orders.
-  - `exportCustomersCsv()` exports filtered customer rows.
-- **New lazy-loaded routes** (`src/App.jsx`, `noindex, nofollow` via `SEOHead`):
-  - **`/admin/customers`** (`src/pages/AdminCustomersPage.jsx`) — 4 clickable segment KPI cards (`All Customers`, `Repeat Buyers`, `Active Orders`, `High Value` with `%` share), progressive-disclosure filter toolbar (`src/components/sections/admin/AdminCustomersFilters.jsx`: Search, Order Status, Spend Range, Sort, expandable **City**, **Payment Preference**, **Address Type**, **Coupon Usage**, removable active chips, `Reset all`), and paginated customers table (`src/components/sections/admin/AdminCustomersSection.jsx`) with avatar `<img>`, badges, `Rows per page` (`5`, `10`, `25`, `50`), range summary, `Export CSV`, and **`Action → View`** links.
-  - **`/admin/customers/:customerKey`** (`src/pages/AdminCustomerDetailPage.jsx`) — dedicated customer detail page with avatar `<img>`, `Call` / `WhatsApp` / `Print` actions, 4 KPI cards, status-filtered paginated **All Orders** list linking directly to `/admin/orders/:orderId`, **Addresses**, **Most Ordered Products**, **Coupons & Summary**, and a **Customer Not Found** state.
-- **Updated navigation & avatars across admin pages**:
-  - `src/components/AdminSidebar.jsx`: Added **Customers** navigation link across all modes (`dashboard`, `orders`, `customers`, `detail`, `customer-detail`).
-  - `src/components/sections/admin/OrderCustomerMetaSection.jsx`: Replaced initials circle with customer avatar `<img>` and linked the customer name / **`View Profile →`** to `/admin/customers/:customerKey`.
-- **Verification**: `npm run build` and **26/26** static & Vite SSR checks passed (including avatar `<img>` rendering on `/admin/customers`, `/admin/customers/919820144512`, and `/admin/orders/VH-2026-88412`).
+## 13. Customer Messaging System
+
+Created:
+
+`src/pages/AdminCustomerMessagePage.jsx`
+
+Route:
+
+`/admin/customers/:customerKey/message`
+
+### Channels
+
+- WhatsApp.
+- SMS.
+- Email.
+
+### Templates
+
+- Order Update.
+- Thank You.
+- Delivery Check-in.
+- Special Offer.
+
+### Composer
+
+- Character count.
+- Inline validation.
+- Customer variable insertion.
+- Order ID insertion.
+- City insertion.
+- Coupon insertion.
+- Live preview.
+- Open in WhatsApp.
+
+### Message History
+
+Added customer-specific message history in localStorage.
+
+Persistence key:
+
+`pistara_customer_messages`
+
+**Integration status:** Message delivery is simulated client-side. Real WhatsApp, SMS and email delivery requires external provider integration.
 
 ---
 
-## 16. Admin Custom Message Page (`/admin/customers/:customerKey/message`)
-- **New lazy-loaded route `/admin/customers/:customerKey/message`** (`src/pages/AdminCustomerMessagePage.jsx`, `noindex, nofollow` via `SEOHead`, wired in `src/App.jsx`).
-  - **Channel selector**: `WhatsApp`, `SMS`, and `Email` (shows `Subject` field for `Email`).
-  - **Quick Templates** populated from real customer/order/coupon data (*Order Update*, *Thank You*, *Delivery Check-in*, *Special Offer*).
-  - **Composer**: Live character count (`0/600`), inline validation, quick variable insert chips (`+ First Name`, `+ Order ID`, `+ City`, `+ Coupon`), live message preview bubble, and pre-filled **`Open in WhatsApp`** action when `WhatsApp` is selected.
-  - **Sent History panel** persisted per customer in `localStorage` (explicitly marked `Logged` since delivery is simulated client-side until a messaging API is wired).
-  - Proper **Customer Not Found** state for invalid `:customerKey` IDs.
-- **State & persistence** (`src/context/StoreContext.jsx`): Added `customerMessages` and `sendCustomerMessage()` persisted under `pistara_customer_messages`.
-- **Entry points & sidebar**:
-  - `src/pages/AdminCustomerDetailPage.jsx`: Added **`Send Message`** action button in the sticky header next to Call / WhatsApp / Print.
-  - `src/components/sections/admin/AdminCustomersSection.jsx`: Added compact send-message icon link next to **`View`** on each customer row.
-  - `src/components/AdminSidebar.jsx`: Added `mode="customer-message"` linking back to `Dashboard`, `All Customers`, `Customer Profile`, and active `Send Message`.
-- **Verification**: `npm run build` succeeded in **2.58s** (`AdminCustomerMessagePage` lazy chunk: `14.80 kB` / `4.11 kB` gzip) and **28/28** static & Vite SSR checks passed (including `/admin/customers/919820144512/message`, `/admin/customers/invalid-key/message`, and the `Send Message` entry link on `/admin/customers/919820144512`).
+## 14. Inventory Management
+
+### Routes
+
+- `/admin/inventory`
+- `/admin/inventory/new`
+- `/admin/inventory/:invId`
+- `/admin/inventory/:invId/edit`
+
+### Inventory Directory
+
+Created:
+
+`src/pages/AdminInventoryPage.jsx`
+
+Features:
+
+- Inventory KPIs.
+- Search.
+- Sort.
+- CSV export.
+- Product thumbnails.
+- Capacity bars.
+- Stock adjustment.
+- Edit and View.
+- Pagination.
+
+### Inventory Form
+
+Created:
+
+`src/pages/AdminInventoryFormPage.jsx`
+
+Features:
+
+- Create and edit.
+- Validation.
+- Product image picker.
+- Live preview.
+- Delete confirmation.
+- Product selection.
+- Flexible units.
+- Pricing and metadata.
+
+### Inventory Details
+
+Created:
+
+`src/pages/AdminInventoryDetailPage.jsx`
+
+Features:
+
+- Image gallery.
+- Stock KPIs.
+- Capacity bar.
+- Quick adjustment.
+- Custom adjustment.
+- Adjustment notes.
+- Stock activity history.
+- Metadata.
+- Delete action.
+
+### Inventory State Management
+
+Added:
+
+- `createInventoryItem()`
+- `updateInventoryItem()`
+- `deleteInventoryItem()`
+- `adjustInventory()`
+
+### Batch Metadata
+
+- SKU.
+- Cost price.
+- Selling price.
+- Margin.
+- Harvest date.
+- Expiry date.
+- Shelf life.
+- Grade.
+- Supplier.
+- Warehouse.
+- Unit.
+
+### Flexible Units
+
+- kg.
+- gm.
+- g.
+- ml.
+- L.
+- pcs.
+- box.
+- pack.
+- jar.
+- dozen.
+- Custom.
+
+### SearchableSelect
+
+Created:
+
+`src/components/SearchableSelect.jsx`
+
+Added accessible searchable product selection with keyboard navigation and thumbnails.
 
 ---
 
-## 17. Admin Inventory CRUD Pages, Product Images & Coupons Page
-- **New lazy-loaded Inventory pages** (`src/App.jsx`, `noindex, nofollow` via `SEOHead`):
-  - **`/admin/inventory`** (`src/pages/AdminInventoryPage.jsx`): 4 clickable status KPI cards (`All Batches`, `Healthy`, `Moderate`, `Low Stock`), search, sort, `Export CSV`, **`+ Add Batch`** link, product thumbnail `<img>` per row, capacity bar, quick `−5`/`+10` adjust, **`Edit`** + **`View`** actions, and paginated table.
-  - **`/admin/inventory/new`** & **`/admin/inventory/:invId/edit`** (`src/pages/AdminInventoryFormPage.jsx`): Full create/edit form with inline validation, **8-tile Product Image Picker**, **Live Preview** card, and inline-confirmed **Delete Batch** on edit mode.
-  - **`/admin/inventory/:invId`** (`src/pages/AdminInventoryDetailPage.jsx`): Single-batch view with `76×76` product image, `Edit Batch`/`Print` actions, 4 KPI cards, capacity bar, quick (`−25` to `+25`) + custom delta stock adjuster with optional reason/note, timestamped **Stock Activity Log**, metadata, inline-confirmed **Delete Batch**, and **Batch Not Found** state.
-- **Shared inventory image helper** (`src/utils/inventoryImages.js`): 8 verified local WebP options and `getInventoryImage(item)` keyword fallback used across `AdminInventoryPage`, `AdminInventoryDetailPage`, `AdminInventoryFormPage`, and `AdminInventorySection` on the dashboard.
-- **Inventory CRUD state** (`src/context/StoreContext.jsx`): Added `createInventoryItem`, `updateInventoryItem`, `deleteInventoryItem` (with `image` support), and enhanced `adjustInventory(invId, delta, note)` to record timestamped `history` entries and `updatedAt`.
-- **New lazy-loaded Coupons page `/admin/coupons`** (`src/pages/AdminCouponsPage.jsx`): 3 clickable status KPI cards (`All Coupons`, `Active`, `Paused`) + `Total Redemptions`, inline **`+ New Coupon`** form, search, sort, `Export CSV`, 1-click **Copy**, `Pause`/`Enable` toggle, and paginated table.
-- **Navigation updates**: Updated `AdminSidebar.jsx` with `/admin/inventory`, `/admin/coupons`, `mode="inventory"`, `mode="inventory-detail"`, `mode="inventory-form"`, and `mode="coupons"`; added **`Manage All →`** links from `AdminInventorySection` and `AdminCouponsSection` on `MerchantAdminPage.jsx`.
+## 15. Product Catalog Management
+
+### Routes
+
+- `/admin/catalog`
+- `/admin/catalog/new`
+- `/admin/catalog/:productId/edit`
+
+### Catalog Directory
+
+Created:
+
+`src/pages/AdminCatalogPage.jsx`
+
+Features:
+
+- Product KPIs.
+- Search.
+- Category filtering.
+- Sorting.
+- CSV export.
+- Availability toggle.
+- Storefront navigation.
+- Editing.
+- Pagination.
+
+### Catalog Form
+
+Created:
+
+`src/pages/AdminCatalogFormPage.jsx`
+
+Six sections:
+
+1. Basic Identity & Category.
+2. Dynamic Pack Sizes & Pricing.
+3. Description, Ingredients & Harvest Story.
+4. Product Specifications.
+5. Nutrition Facts.
+6. Product Images.
+
+### Dynamic Pack Sizes
+
+Implemented:
+
+- Preset sizes.
+- Custom sizes.
+- Custom units.
+- Inline editing.
+- Removal.
+- Discount badges.
+- Duplicate validation.
+- Price validation.
+
+### Product Image Management
+
+Created:
+
+`src/components/MultiImageUploader.jsx`
+
+Supports up to five images, image promotion, removal and catalog image selection.
+
+### Pricing Utility
+
+Created:
+
+`src/utils/productPrices.js`
+
+Includes:
+
+- `PRESET_PACK_SIZES`
+- `PACK_UNIT_OPTIONS`
+- `SERVING_BASIS_PRESETS`
+- `formatPackLabel()`
+- `parsePackSize()`
+- `getPackSizes()`
+- `getDefaultPackSize()`
+- `getPackPricePair()`
+
+### Storefront Synchronization
+
+Added:
+
+- `products`
+- `createProduct()`
+- `updateProduct()`
+- `toggleProductStock()`
+- `deleteProduct()`
+
+Persistence key:
+
+`pistara_products`
+
+Updated storefront components to use dynamic product and pack-size data.
 
 ---
 
-## 18. Master Frontend Audit, Deduplication, Reorder-Point Fixes & CSV Hardening
-- **New shared utility** (`src/utils/adminHelpers.js`):
-  - `csvCell()` & `downloadCsv()` — single CSV download helper with formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r` prefixing) and quote escaping (**4 duplicated Blob/anchor sites → 1**).
-  - `parseOrderTimestamp()` — unified order date/time parser (**2 definitions → 1**).
-  - `formatTimestamp()` — unified `en-IN` timestamp formatter used in `StoreContext.jsx` (**4 inline sites → 1**).
-  - `getStockStatus()`, `getLowStockCount()`, `getPendingDispatchCount()` — fixed **7 hardcoded `stockKg <= 25` bugs** so custom per-batch `reorderPoint` values drive all low-stock badges and sidebar alerts consistently.
-- **New reusable table footer** (`src/components/TablePaginationFooter.jsx`): Replaced **4 verbatim copies** of the `Rows per page` + range summary + `<Pagination />` bar across `AdminOrdersSection`, `AdminCustomersSection`, `AdminInventoryPage`, and `AdminCouponsPage`.
-- **Verification**: `npm run build` succeeded in **2.67s** (112 modules; all refactored admin chunks reduced in size) and **34/34** static & Vite SSR checks passed across every storefront and admin route. Zero `stockKg <= 25` sites, zero `console.*` calls, zero XSS sinks, and zero broken `/images/*` paths remain.
+## 16. Dynamic Category Management
+
+Created:
+
+`src/pages/AdminCategoriesPage.jsx`
+
+Route:
+
+`/admin/categories`
+
+### Features
+
+- All Categories.
+- Active.
+- Hidden.
+- On Homepage.
+- Search.
+- Placement filtering.
+- Sorting.
+- CSV export.
+- Paginated table.
+- Product counts.
+- Category visibility.
+- Storefront links.
+- Create and edit modal.
+- Image upload.
+- Image library.
+- Delete confirmation.
+
+### Category State Management
+
+Added:
+
+- `categories`
+- `createCategory()`
+- `updateCategory()`
+- `toggleCategoryActive()`
+- `deleteCategory()`
+
+Persistence key:
+
+`pistara_categories`
+
+Updated the storefront and catalog forms to use dynamic category data.
 
 ---
 
-## 19. Admin Product Catalog CRUD, Dynamic Pack Sizes & Storefront Sync
-- **New lazy-loaded Catalog routes** (`src/App.jsx`, `noindex, nofollow` via `SEOHead`):
-  - **`/admin/catalog`** (`src/pages/AdminCatalogPage.jsx`): 4 KPI cards (clickable `All Products`, `In Stock`, `Out of Stock` + `Categories`), search (name, ID, slug, origin, badge), category filter, sort (`Popular`, `Price: Low–High`, `Price: High–Low`, `Name: A–Z`), dynamic multi-pack CSV export, **`+ Add Product`** button, 1-click availability toggle, live storefront link, **`Edit`** action, and paginated table via `TablePaginationFooter`.
-  - **`/admin/catalog/new`** & **`/admin/catalog/:productId/edit`** (`src/pages/AdminCatalogFormPage.jsx`): 6-section create/edit studio covering:
-    1. **Basic Identity & Category** (auto-slugify `id`/`slug` on create, catalog category, homepage group, origin, badge, `In Stock` toggle).
-    2. **Dynamic Pack Sizes & Pricing (INR)**: Single header **`Add Pack Size`** button opens an accessible pop-up modal (`useDialogBehavior`, rendered outside `<form>`; inline picker panel and duplicate dashed grid tile removed) to add presets (`50g`–`5kg`, `100gm`–`500gm`, `1 pack`, `1 box`, `6 pcs`, `12 pcs`) or custom size + unit (`g`, `gm`, `kg`, `ml`, `L`, `pcs`, `pack`, `box`, `jar`, `dozen`, or custom unit), inline edit/remove rows, live `% OFF` badges, and duplicate / `selling > MRP` validation.
-    3. **Description, Ingredients & Harvest Story**.
-    4. **Product Specifications** (shelf life, packaging, allergen, storage).
-    5. **Nutrition Facts** with editable serving basis (`100g`, `100gm`, `100ml`, `30g`, `50g`, `1 pack`, `1 piece`, `1 box`) and add/remove rows.
-    6. **Product Images (Max 5)** via the new `MultiImageUploader` component.
-    - Includes a sticky **Storefront Preview** card and inline-confirmed **Delete Product** on edit mode.
-- **New shared helpers & components**:
-  - `src/utils/productPrices.js`: `PRESET_PACK_SIZES`, `PACK_UNIT_OPTIONS`, `SERVING_BASIS_PRESETS`, `formatPackLabel()`, `parsePackSize()`, `getPackSizes()`, `getDefaultPackSize()`, and `getPackPricePair()`.
-  - `src/components/MultiImageUploader.jsx`: Reusable 5-slot uploader with local file upload (2 MB/file limit stored as Data URLs), **Set Main** promotion, removal, and collapsible Pistara catalog library picker.
-- **Dynamic `products` state & storefront sync** (`src/context/StoreContext.jsx`):
-  - Added `products`, `createProduct`, `updateProduct`, `toggleProductStock`, and `deleteProduct` persisted to `localStorage` under `pistara_products`.
-  - Updated storefront & shared components to read `products` from `useStore()` and resolve dynamic pack sizes via `productPrices.js` instead of hardcoded `PRODUCTS` / `'250g'` keys: `Header.jsx`, `ProductCard.jsx`, `ReviewModal.jsx`, `WishlistDrawer.jsx`, `AccountWishlistSection.jsx`, `BestsellersSection.jsx`, `RecentlyViewedSection.jsx`, `ProductOverviewSection.jsx`, `ProductNutritionSection.jsx` (renders `product.servingSize`), `FrequentlyBoughtSection.jsx` (guarded for `companions.length >= 2` with dynamic bundle count), `HomePage.jsx`, `ShopAllPage.jsx`, and `ProductDetailPage.jsx`.
-- **Navigation updates** (`src/components/AdminSidebar.jsx`): Added **Catalog** (`/admin/catalog`) nav link plus `mode="catalog"` and `mode="catalog-form"`.
+## 17. Coupon Management
+
+Created:
+
+`src/pages/AdminCouponsPage.jsx`
+
+Route:
+
+`/admin/coupons`
+
+Implemented:
+
+- Coupon KPIs.
+- Active and Paused states.
+- Total redemptions.
+- Create coupon.
+- Search.
+- Sorting.
+- CSV export.
+- Copy coupon.
+- Pause/Enable.
+- Pagination.
 
 ---
 
-## 20. Upgraded Admin Inventory Management (Picker, Units, Pricing & Gallery)
-- **New reusable searchable dropdown** (`src/components/SearchableSelect.jsx`): Accessible `role="combobox"` / `role="listbox"` selector with keyboard navigation, outside-click close, thumbnails, and clear button.
-- **Enhanced Inventory Create/Edit Form** (`src/pages/AdminInventoryFormPage.jsx`):
-  - **Catalog product auto-fill**: Selecting a product via `SearchableSelect` populates name, SKU, category, origin, shelf life, storage notes, suggested batch code, default 1kg/top-pack selling price, and up to 5 gallery images.
-  - **Flexible measurement units**: Supports `kg`, `gm`, `g`, `ml`, `L`, `pcs`, `box`, `pack`, `jar`, `dozen`, or a custom unit across validation, preview, CSV export, detail view, and activity logs.
-  - **Extended batch metadata & pricing**: Added `sku`, `costPrice`, `sellingPrice` (with live margin ₹ and `%`), `harvestDate`, `expiryDate` (validated after harvest date), `shelfLife`, `grade`, `supplier`, and `warehouse`.
-  - **Multi-image gallery**: Replaced single-image picker with `MultiImageUploader` (up to 5 images per batch) backed by `MAX_INVENTORY_IMAGES` and `getInventoryImages()` in `src/utils/inventoryImages.js`.
-- **Updated Inventory Detail, List & Dashboard** (`src/pages/AdminInventoryDetailPage.jsx`, `src/pages/AdminInventoryPage.jsx`, `src/components/sections/admin/AdminInventorySection.jsx`, `src/context/StoreContext.jsx`):
-  - Detail page now features an interactive thumbnail gallery, cost/selling/margin breakdown, extended batch metadata, and unit-aware stock KPIs, quick deltas, and adjustment logs.
-  - Inventory list, CSV export (added `Unit` column), and dashboard section now display each batch's configured `unit` instead of hardcoded `kg`.
-  - `createInventoryItem`, `updateInventoryItem`, and `adjustInventory` in `StoreContext.jsx` persist `images`, `unit`, `sku`, pricing, dates, supplier, warehouse, and grade.
+## 18. Shared Utilities & Code Quality
+
+Created:
+
+`src/utils/adminHelpers.js`
+
+### Shared Helpers
+
+- `csvCell()`
+- `downloadCsv()`
+- `parseOrderTimestamp()`
+- `formatTimestamp()`
+- `getStockStatus()`
+- `getLowStockCount()`
+- `getPendingDispatchCount()`
+- `slugify()`
+- `BASE_CATALOG_CATEGORIES`
+- `CATEGORY_LABELS`
+
+### CSV Hardening
+
+Implemented formula-injection neutralization and quote escaping.
+
+Consolidated four duplicated CSV download implementations into one shared utility.
+
+### Stock Logic
+
+Fixed seven hardcoded stock threshold checks to use custom reorder points.
+
+### Shared Pagination Footer
+
+Created:
+
+`src/components/TablePaginationFooter.jsx`
+
+Replaced duplicated pagination footer implementations across four admin sections.
+
+### Bug Fixes
+
+- Fixed stale closure in `updateProduct()`.
+- Fixed duplicate slug validation.
+- Fixed dynamic category labels in catalog CSV exports.
 
 ---
 
-## 21. Admin Categories Page (`/admin/categories`) & Dynamic Category Sync
-- **New lazy-loaded route `/admin/categories`** (`src/pages/AdminCategoriesPage.jsx`, `noindex, nofollow` via `SEOHead`, wired in `src/App.jsx`):
-  - **4 KPI cards**: clickable `All Categories`, `Active`, `Hidden`, plus `On Homepage` summary card.
-  - **Filter & sort toolbar**: search (name, ID, subtitle, filter key), placement filter (`Homepage + Shop` / `Shop Only`), sort (`Default`, `Name: A–Z`, `Name: Z–A`, `Most Products`), and CSV export (`downloadCsv`).
-  - **Paginated table** (`TablePaginationFooter`): thumbnail `<img>`, name/subtitle/ID, filter key badge, live linked product count from `products`, placement badge, 1-click **Active / Hidden** toggle, storefront `/shop?cat=...` link, and **Edit** button.
-  - **Accessible Create / Edit Category pop-up modal** (`useDialogBehavior`): auto-slugified ID on create, shop filter key presets (`datalist`), cover image upload (≤ 2 MB Data URL) or Pistara library picker (`INVENTORY_IMAGE_OPTIONS`), `Active` / `Show on Homepage` toggles, inline validation, and inline-confirmed **Delete**.
-- **Dynamic `categories` state & storefront sync** (`src/context/StoreContext.jsx`):
-  - Added `categories` persisted under `pistara_categories` (seeded from `CATEGORIES`) plus `createCategory`, `updateCategory`, `toggleCategoryActive`, and `deleteCategory`.
-  - Updated `CategorySection.jsx` (filters `active` & `showOnHome`), `ShopAllPage.jsx`, `AdminCatalogPage.jsx`, and `AdminCatalogFormPage.jsx` to read live categories from `useStore()`.
-- **Navigation update** (`src/components/AdminSidebar.jsx`): Added **Categories** (`/admin/categories`) nav link and `mode="categories"`.
-- **Verification**: `npm run build` succeeded in **2.82s** (118 modules; lazy chunks include `AdminCategoriesPage`: `24.28 kB` / `6.25 kB` gzip, `AdminCatalogPage`: `15.61 kB` / `4.29 kB` gzip, `AdminCatalogFormPage`: `31.07 kB` / `7.57 kB` gzip, `AdminInventoryFormPage`: `25.49 kB` / `6.88 kB` gzip, `MultiImageUploader`: `5.57 kB` / `2.12 kB` gzip).
+## 19. Frontend Architecture & Refactoring
+
+I worked on reducing oversized page components and extracting reusable features.
+
+### Custom Hooks
+
+- `useDialogBehavior.js`
+- `usePagination.js`
+
+### Shared Components
+
+- Breadcrumb.
+- QuantityStepper.
+- AdminSidebar.
+- SectionHeading.
+- Pagination.
+- ProductCard.
+- MultiImageUploader.
+- SearchableSelect.
+- TablePaginationFooter.
+
+### Extracted Feature Components
+
+- HomeBoxBuilder.
+- ProductReviews.
+- AdminRevenueChart.
+
+### Section-Based Architecture
+
+Extracted 30 independent section components under:
+
+`src/components/sections/`
+
+**Home — 8**
+
+- HeroSection.
+- CategorySection.
+- BestsellersSection.
+- OffersSection.
+- WhyChooseUsSection.
+- HampersSection.
+- ReviewsSection.
+- SubscriptionSection.
+
+**Shop — 3**
+
+- ShopFiltersPanel.
+- ShopResultsSection.
+- RecentlyViewedSection.
+
+**Product Details — 3**
+
+- ProductOverviewSection.
+- ProductNutritionSection.
+- FrequentlyBoughtSection.
+
+**Box Builder — 2**
+
+- BoxBuilderControlsSection.
+- BoxBuilderPreviewSection.
+
+**Checkout — 2**
+
+- CheckoutFormSection.
+- CheckoutSummarySection.
+
+**Account — 4**
+
+- AccountOrdersSection.
+- AccountSubscriptionsSection.
+- AccountAddressesSection.
+- AccountWishlistSection.
+
+**Admin — 8**
+
+- AdminKpiSection.
+- AdminSplitBarsSection.
+- AdminOrdersSection.
+- AdminInventorySection.
+- AdminCouponsSection.
+- OrderFulfillmentSection.
+- OrderItemsPaymentSection.
+- OrderCustomerMetaSection.
+
+### Page-Level Reduction
+
+| Page | Before | After | Reduction |
+|---|---:|---:|---:|
+| HomePage | 635 | 56 | 91.2% |
+| AdminOrderDetailPage | 728 | 146 | 79.9% |
+| MerchantAdminPage | 720 | 186 | 74.2% |
+| CustomerAccountPage | 523 | 162 | 69.0% |
+| CheckoutPage | 582 | 181 | 68.9% |
+| BoxBuilderPage | 566 | 278 | 50.9% |
+| ProductDetailPage | 490 | 250 | 49.0% |
+| ShopAllPage | 423 | 278 | 34.3% |
+
+Combined page line count:
+
+`4,667 → 1,537`
+
+**Total reduction: 67.1%.**
 
 ---
 
-## 22. Master Audit Follow-Up: Admin Page Modularization, Shared Helpers & Bug Fixes
-- **Extracted 5 focused components under `src/components/sections/admin/`**:
-  - `AddPackSizeModal.jsx` (169 lines) — accessible pop-up modal (`useDialogBehavior`) for preset & custom pack sizes.
-  - `CatalogPackSizesSection.jsx` (138 lines) — editable pack-size pricing grid with live `% OFF` badges.
-  - `CatalogPreviewSidebar.jsx` (118 lines) — sticky storefront preview card & inline-confirmed delete panel.
-  - `CategoryFormModal.jsx` (294 lines) — accessible create/edit category modal with image upload/library picker & visibility toggles.
-  - `InventoryPreviewSidebar.jsx` (163 lines) — sticky batch preview gallery, utilization bar, margin summary & delete panel.
-- **Reduced oversized page line counts**:
-  - `AdminCatalogFormPage.jsx`: `1,139 → 815` lines (**-28.4%**)
-  - `AdminCategoriesPage.jsx`: `852 → 626` lines (**-26.5%**)
-  - `AdminInventoryFormPage.jsx`: `796 → 673` lines (**-15.5%**)
-- **Consolidated shared utilities & constants** (`src/utils/adminHelpers.js`):
-  - Added `slugify()` replacing 2 duplicate helper functions and 4 inline regex chains across `StoreContext.jsx`, `AdminCatalogFormPage.jsx`, and `AdminCategoriesPage.jsx`.
-  - Added `BASE_CATALOG_CATEGORIES` and `CATEGORY_LABELS` replacing duplicate definitions across `ShopAllPage.jsx`, `AdminCatalogPage.jsx`, `AdminCatalogFormPage.jsx`, `AdminCategoriesPage.jsx`, and `AdminInventoryFormPage.jsx`.
-- **High-severity bug fixes**:
-  - `src/context/StoreContext.jsx`: Added missing `products` dependency to `updateProduct`'s `useCallback` deps to fix stale-closure duplicate slug validation.
-  - `src/pages/AdminCatalogPage.jsx`: Passed dynamic `categoryLabels` into `exportCatalogCsv()` so custom categories export their display names instead of raw slugs.
-- **Verification**: `npm run build` succeeded in **2.87s** (123 modules; `dist/` **1.8M**, `public/images/` **896K**), **26/26** Vite SSR route checks passed (exactly 1 `<h1>` per route), zero `console.*`/XSS/`fetchPriority` issues, **18/18** `/images/*` references valid, and zero missing `alt`/`width`/`height` attributes.
+## 20. Admin Component Modularization
+
+During the latest admin audit, I extracted five additional focused components.
+
+Location:
+
+`src/components/sections/admin/`
+
+### Components
+
+| Component | Lines | Responsibility |
+|---|---:|---|
+| AddPackSizeModal.jsx | 169 | Pack-size modal |
+| CatalogPackSizesSection.jsx | 138 | Pack-size pricing |
+| CatalogPreviewSidebar.jsx | 118 | Catalog preview |
+| CategoryFormModal.jsx | 294 | Category create/edit |
+| InventoryPreviewSidebar.jsx | 163 | Inventory preview |
+
+### Page-Level Reduction
+
+| Page | Before | After | Reduction |
+|---|---:|---:|---:|
+| AdminCatalogFormPage | 1,139 | 815 | 28.4% |
+| AdminCategoriesPage | 852 | 626 | 26.5% |
+| AdminInventoryFormPage | 796 | 673 | 15.5% |
+
+### Additional Fixes
+
+- Fixed stale closure in product updates.
+- Consolidated slug generation.
+- Consolidated category constants.
+- Fixed dynamic catalog CSV labels.
 
 ---
 
-## Commit History (`origin/main`)
+## 21. Application Routes I Worked On
 
-| Commit | Summary |
-| --- | --- |
-| `366fc5f` | Optimize frontend performance (WebP -95.4%), SEO, accessibility, and interactive box builder |
-| `d6c350f` | Refine UI, replace quick-view modal with `/product/:id` route, add Flipkart-style reviews, avatars, and pagination |
-| `dd3b723` | Upgrade admin dashboard with interactive chart, add `/admin/orders/:orderId` page, remove tracking page, and add `abhishek-changes.md` |
-| `5868404` | Refactor oversized pages into reusable components and custom hooks (`useDialogBehavior`, `usePagination`, `Breadcrumb`, `QuantityStepper`, `AdminSidebar`, `AdminRevenueChart`, `ProductReviews`, `HomeBoxBuilder`) |
-| `32fdc1d` | Refactor all 8 pages into 30 independent section components + shared `SectionHeading` (-67.1% page line count) |
-| `f721e26` | Add `/admin/orders`, `/admin/customers`, `/admin/customers/:customerKey`, `/admin/customers/:customerKey/message`, avatars, and update `abhishek-changes.md` |
-| `8f452af` | Add inventory CRUD with images, coupons page, shared `adminHelpers`, CSV hardening, and update `abhishek-changes.md` |
-| `ba5037d` | Add catalog CRUD, pack size modal, inventory upgrades, categories page, and update `abhishek-changes.md` |
+### Public Storefront
+
+| Route | Feature |
+|---|---|
+| `/` | Homepage |
+| `/shop` | Product listing |
+| `/product/:slug` | Product details |
+| `/build-box` | Custom box builder |
+| `/checkout` | Checkout |
+| `/account` | Customer account |
+
+### Admin Console
+
+| Route | Feature |
+|---|---|
+| `/admin` | Merchant dashboard |
+| `/admin/orders` | Orders directory |
+| `/admin/orders/:orderId` | Order detail |
+| `/admin/customers` | Customer directory |
+| `/admin/customers/:customerKey` | Customer profile |
+| `/admin/customers/:customerKey/message` | Customer messaging |
+| `/admin/inventory` | Inventory directory |
+| `/admin/inventory/new` | Create batch |
+| `/admin/inventory/:invId` | Batch details |
+| `/admin/inventory/:invId/edit` | Edit batch |
+| `/admin/catalog` | Product catalog |
+| `/admin/catalog/new` | Create product |
+| `/admin/catalog/:productId/edit` | Edit product |
+| `/admin/categories` | Category management |
+| `/admin/coupons` | Coupon management |
+
+---
+
+## 22. Build & Verification Results
+
+I recorded multiple successful build and static/Vite SSR verification checkpoints during development.
+
+| Milestone | Build Time | Checks |
+|---|---:|---:|
+| Component refactoring | 2.53s | 26/26 |
+| Section architecture | 2.34s | 22/22 |
+| Admin Orders | 2.44s | 23/23 |
+| Customer messaging | 2.58s | 28/28 |
+| Shared utilities | 2.67s | 34/34 |
+| Category management | 2.82s | Build passed |
+| Latest master audit | 2.87s | 26/26 |
+
+### Latest Recorded Verification
+
+- 123 modules.
+- 26/26 Vite SSR route checks passed.
+- 18/18 image references valid.
+- Exactly one H1 per checked route.
+- Zero missing image alt attributes.
+- Zero missing image dimensions.
+- Zero detected `console.*` calls.
+- Zero detected XSS sinks.
+- Zero React `fetchPriority` JSX issues.
+
+These are recorded development results, not a newly executed independent audit.
+
+---
+
+## 23. Pending Improvements
+
+I have also identified areas that need further engineering work.
+
+### Testing
+
+- Configure ESLint.
+- Configure a dedicated unit-test runner.
+- Add component tests.
+- Add integration tests.
+- Add end-to-end tests.
+- Add CI validation.
+
+### Performance
+
+- Run Lighthouse.
+- Measure Core Web Vitals.
+- Analyze LCP, CLS and INP.
+- Profile React context updates.
+- Review oversized modules.
+
+### Architecture
+
+- Further modularize StoreContext.jsx.
+- Review catalog.js.
+- Consolidate unit constants.
+- Remove duplicated readAsDataURL logic.
+
+### Backend Integration
+
+The documented admin features currently use localStorage persistence in several areas.
+
+Future work should include:
+
+- Backend APIs.
+- Database-backed persistence.
+- Authentication and authorization.
+- Server-side validation.
+- Audit logging.
+- Data migration and backup strategy.
+
+### Messaging
+
+- WhatsApp Business API.
+- SMS provider.
+- Email provider.
+- Delivery tracking.
+- Webhook processing.
+
+### Image Storage
+
+- Object storage.
+- Server-side uploads.
+- Image optimization.
+- CDN delivery.
+
+### Production Verification
+
+- Lighthouse audit.
+- Security testing.
+- End-to-end testing.
+- Real payment integration verification.
+- Production deployment validation.
+
+---
+
+## 24. My Git Commit History
+
+Recorded commits from `origin/main`:
+
+| Commit | My Recorded Contribution |
+|---|---|
+| `366fc5f` | Optimized frontend performance, converted assets to WebP, implemented SEO and accessibility improvements, improved box builder |
+| `d6c350f` | Refined UI, introduced dedicated product detail navigation, reviews, avatars and pagination |
+| `dd3b723` | Upgraded merchant dashboard, added dedicated order details, removed standalone tracking page |
+| `5868404` | Refactored oversized pages, introduced reusable hooks and shared components |
+| `32fdc1d` | Extracted 30 independent section components and reduced page line count by 67.1% |
+| `f721e26` | Added admin orders, customers, customer profiles and messaging |
+| `8f452af` | Added inventory CRUD, coupons, shared admin utilities and CSV hardening |
+| `ba5037d` | Added catalog CRUD, dynamic pack sizes, inventory enhancements and category management |
+
+---
+
+# Final Engineering Summary
+
+My work on Pistara involved much more than building individual React components.
+
+I contributed across the frontend engineering lifecycle:
+
+1. Optimized application assets and loading performance.
+2. Improved technical SEO and accessibility.
+3. Refined the existing storefront experience.
+4. Built reusable hooks and component architecture.
+5. Implemented dynamic product and category management.
+6. Developed a merchant dashboard and operational admin modules.
+7. Implemented inventory and order-management workflows.
+8. Improved code maintainability through modularization and deduplication.
+9. Fixed application bugs and validated routes through recorded build checks.
+10. Identified remaining technical debt and production integration requirements.
+
+**My engineering focus:** Building maintainable, reusable, performance-conscious frontend systems while preserving existing functionality and delivering practical product features.
+
+---
+
+*This document is my recorded Pistara frontend contribution log. Feature descriptions, measurements, verification results and commit references are based on the available development changelog. It does not claim unverified backend integrations or testing work.*
