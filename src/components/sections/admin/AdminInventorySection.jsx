@@ -75,7 +75,7 @@ export default function AdminInventorySection({ inventory, lowStockCount, onAdju
                       </span>
                     </div>
                     <p className="text-label-sm text-light-on-surface-variant">
-                      Batch #{item.batch} · Max {item.maxKg} kg
+                      Batch #{item.batch} · Max {item.maxKg} {item.unit || 'kg'}
                     </p>
                   </div>
                 </div>
@@ -85,7 +85,7 @@ export default function AdminInventorySection({ inventory, lowStockCount, onAdju
                       isLow ? 'text-warning' : stockPct >= 60 ? 'text-success' : 'text-light-primary'
                     }`}
                   >
-                    {item.stockKg} kg
+                    {item.stockKg} {item.unit || 'kg'}
                   </span>
                   <div className="inline-flex border border-light-outline-variant rounded-md bg-light-surface-container-lowest overflow-hidden">
                     <button

@@ -11,10 +11,10 @@ import HampersSection from '../components/sections/home/HampersSection';
 import ReviewsSection from '../components/sections/home/ReviewsSection';
 import SubscriptionSection from '../components/sections/home/SubscriptionSection';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS } from '../data/catalog';
 
 export default function HomePage() {
   const {
+    products,
     coupons,
     copyCoupon,
     applyCouponCode,
@@ -45,7 +45,7 @@ export default function HomePage() {
       <HampersSection onAddToCart={addToCart} />
       <ReviewsSection
         reviews={reviews}
-        onWriteReview={() => setReviewModalProduct({ open: true, product: PRODUCTS[0] })}
+        onWriteReview={() => setReviewModalProduct({ open: true, product: products[0] || null })}
       />
       <SubscriptionSection
         onStartSubscription={addSubscriptionPlan}

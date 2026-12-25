@@ -47,12 +47,14 @@ export default function ProductOverviewSection({
             decoding="sync"
             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-surface-enter cursor-zoom-in"
           />
-          <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm">
-            {product.badge} · Save {discountPct}%
-          </span>
+          {(product.badge || discountPct > 0) && (
+            <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm">
+              {[product.badge, discountPct > 0 ? `Save ${discountPct}%` : ''].filter(Boolean).join(' · ')}
+            </span>
+          )}
         </div>
         <div className="grid grid-cols-4 gap-3">
-          {product.gallery.map((g, idx) => (
+          {(product.gallery?.length ? product.gallery : [{ src: product.image, alt: product.name }]).map((g, idx) => (
             <button
               key={`${g.src}-${idx}`}
               type="button"
@@ -96,7 +98,9 @@ export default function ProductOverviewSection({
             <a href="#reviews" className="text-light-on-surface-variant underline">
               {product.reviewCount} Verified Reviews
             </a>
-            <span className="text-success font-medium">In Stock · Ships Today</span>
+            <span className={product.inStock ? 'text-success font-medium' : 'text-warning font-medium'}>
+              {product.inStock ? 'In Stock · Ships Today' : 'Out of Stock'}
+            </span>
           </div>
         </div>
 

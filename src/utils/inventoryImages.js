@@ -9,7 +9,12 @@ export const INVENTORY_IMAGE_OPTIONS = [
   { label: 'Royal Hamper', src: '/images/hamper-royal.webp' },
 ];
 
+export const MAX_INVENTORY_IMAGES = 5;
+
 export function getInventoryImage(item) {
+  if (Array.isArray(item?.images) && item.images.length > 0 && item.images[0]) {
+    return item.images[0];
+  }
   if (item?.image) return item.image;
   const name = (item?.name || '').toLowerCase();
   if (name.includes('cashew') || name.includes('kaju')) return '/images/cashews.webp';
@@ -20,4 +25,11 @@ export function getInventoryImage(item) {
   if (name.includes('trail') || name.includes('mix')) return '/images/trail-mix.webp';
   if (name.includes('hamper')) return '/images/hamper-royal.webp';
   return '/images/almonds.webp';
+}
+
+export function getInventoryImages(item) {
+  if (Array.isArray(item?.images) && item.images.length > 0) {
+    return item.images.filter(Boolean).slice(0, MAX_INVENTORY_IMAGES);
+  }
+  return [getInventoryImage(item)];
 }

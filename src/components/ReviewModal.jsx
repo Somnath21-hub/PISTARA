@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS } from '../data/catalog';
 import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 
 export default function ReviewModal() {
-  const { reviewModalProduct, setReviewModalProduct, addReview } = useStore();
+  const { products, reviewModalProduct, setReviewModalProduct, addReview } = useStore();
   const [author, setAuthor] = useState('');
   const [city, setCity] = useState('');
   const [rating, setRating] = useState(5);
@@ -31,7 +30,8 @@ export default function ReviewModal() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!author.trim() || !text.trim()) return;
-    const prod = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
+    const prod = products.find((p) => p.id === productId) || products[0];
+    if (!prod) return;
     addReview({
       author: author.trim(),
       city: city.trim() || 'India',
@@ -107,7 +107,7 @@ export default function ReviewModal() {
               onChange={(e) => setProductId(e.target.value)}
               className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary"
             >
-              {PRODUCTS.map((p) => (
+              {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>

@@ -14,7 +14,7 @@ export default function ProductNutritionSection({ product }) {
       </div>
       <div className="lg:col-span-5">
         <h3 className="text-title-md text-light-on-surface mb-3 font-semibold">
-          Nutritional Facts (Per 100g Serving)
+          Nutritional Facts (Per {product.servingSize || '100g'} Serving)
         </h3>
         <table className="w-full text-body-sm border border-light-outline-variant rounded overflow-hidden">
           <tbody className="divide-y divide-light-outline-variant tabular-nums">

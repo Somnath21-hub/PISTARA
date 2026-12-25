@@ -2,6 +2,7 @@ import React, { useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
+import { getPackPricePair } from '../utils/productPrices';
 import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 
@@ -63,7 +64,7 @@ export default function WishlistDrawer() {
             </div>
           ) : (
             wishlistProducts.map((p) => {
-              const price = p.prices['250g'][0];
+              const { packSize, price } = getPackPricePair(p);
               return (
                 <div
                   key={p.id}
@@ -89,16 +90,16 @@ export default function WishlistDrawer() {
                       {p.name}
                     </Link>
                     <p className="text-body-sm text-light-primary tabular-nums mt-0.5">
-                      {formatINR(price)} · 250g
+                      {formatINR(price)} · {packSize}
                     </p>
                     <button
                       type="button"
                       onClick={() => {
                         addToCart({
-                          key: `${p.id}-250g`,
+                          key: `${p.id}-${packSize}`,
                           productId: p.id,
-                          name: `${p.name} (250g)`,
-                          weight: '250g',
+                          name: `${p.name} (${packSize})`,
+                          weight: packSize,
                           price,
                           image: p.image,
                         });

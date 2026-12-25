@@ -9,9 +9,9 @@ import ShopFiltersPanel from '../components/sections/shop/ShopFiltersPanel';
 import ShopResultsSection from '../components/sections/shop/ShopResultsSection';
 import RecentlyViewedSection from '../components/sections/shop/RecentlyViewedSection';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS } from '../data/catalog';
+import { getPackPricePair } from '../utils/productPrices';
 
-const CATEGORY_OPTIONS = [
+const BASE_CATEGORY_OPTIONS = [
   { value: 'almonds', label: 'Almonds' },
   { value: 'cashews', label: 'Cashews' },
   { value: 'pistachios', label: 'Pistachios & Walnuts' },
@@ -19,19 +19,35 @@ const CATEGORY_OPTIONS = [
   { value: 'snacks', label: 'Seeds & Healthy Snacks' },
 ];
 
-const ALL_CAT_VALUES = CATEGORY_OPTIONS.map((c) => c.value);
 const PAGE_SIZE = 6;
 
 export default function ShopAllPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { recentSearches, addRecentSearch, recentlyViewed } = useStore();
+  const { products, categories, recentSearches, addRecentSearch, recentlyViewed } = useStore();
+
+  const categoryOptions = useMemo(() => {
+    const map = new Map(BASE_CATEGORY_OPTIONS.map((o) => [o.value, o.label]));
+    for (const c of categories) {
+      if (c.active !== false && c.filterCat && c.filterCat !== 'all' && !map.has(c.filterCat)) {
+        map.set(c.filterCat, c.name);
+      }
+    }
+    for (const p of products) {
+      if (p.catalogCategory && !map.has(p.catalogCategory)) {
+        map.set(p.catalogCategory, p.catalogCategory);
+      }
+    }
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
+  }, [categories, products]);
+
+  const allCatValues = useMemo(() => categoryOptions.map((c) => c.value), [categoryOptions]);
 
   const initialQ = searchParams.get('q') || '';
   const initialCat = searchParams.get('cat');
 
   const [query, setQuery] = useState(initialQ);
   const [selectedCats, setSelectedCats] = useState(
-    initialCat && ALL_CAT_VALUES.includes(initialCat) ? [initialCat] : ALL_CAT_VALUES
+    initialCat && allCatValues.includes(initialCat) ? [initialCat] : allCatValues
   );
   const [maxPrice, setMaxPrice] = useState(1500);
   const [minRating, setMinRating] = useState(0);
@@ -46,12 +62,12 @@ export default function ShopAllPage() {
     const urlQ = searchParams.get('q') || '';
     const urlCat = searchParams.get('cat');
     setQuery(urlQ);
-    if (urlCat && ALL_CAT_VALUES.includes(urlCat)) {
+    if (urlCat && allCatValues.includes(urlCat)) {
       setSelectedCats([urlCat]);
     } else {
-      setSelectedCats(ALL_CAT_VALUES);
+      setSelectedCats(allCatValues);
     }
-  }, [searchParams]);
+  }, [searchParams, allCatValues]);
 
   const toggleCategory = (val) => {
     setSelectedCats((prev) =>
@@ -61,7 +77,7 @@ export default function ShopAllPage() {
 
   const resetFilters = () => {
     setQuery('');
-    setSelectedCats(ALL_CAT_VALUES);
+    setSelectedCats(allCatValues);
     setMaxPrice(1500);
     setMinRating(0);
     setInStockOnly(true);
@@ -72,9 +88,9 @@ export default function ShopAllPage() {
 
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = PRODUCTS.filter((p) => {
+    const list = products.filter((p) => {
       const catMatch = selectedCats.includes(p.catalogCategory);
-      const priceMatch = p.prices['250g'][0] <= maxPrice;
+      const priceMatch = getPackPricePair(p).price <= maxPrice;
       const ratingMatch = p.rating >= minRating;
       const stockMatch = !inStockOnly || p.inStock;
       const textMatch =
@@ -87,13 +103,13 @@ export default function ShopAllPage() {
     });
 
     const sorted = [...list];
-    if (sortBy === 'price-asc') sorted.sort((a, b) => a.prices['250g'][0] - b.prices['250g'][0]);
-    if (sortBy === 'price-desc') sorted.sort((a, b) => b.prices['250g'][0] - a.prices['250g'][0]);
+    if (sortBy === 'price-asc') sorted.sort((a, b) => getPackPricePair(a).price - getPackPricePair(b).price);
+    if (sortBy === 'price-desc') sorted.sort((a, b) => getPackPricePair(b).price - getPackPricePair(a).price);
     if (sortBy === 'rating') sorted.sort((a, b) => b.rating - a.rating);
     if (sortBy === 'newest') sorted.sort((a, b) => a.newestRank - b.newestRank);
     if (sortBy === 'popular') sorted.sort((a, b) => a.popularityRank - b.popularityRank);
     return sorted;
-  }, [query, selectedCats, maxPrice, minRating, inStockOnly, sortBy]);
+  }, [products, query, selectedCats, maxPrice, minRating, inStockOnly, sortBy]);
 
   const {
     page,
@@ -102,8 +118,8 @@ export default function ShopAllPage() {
   } = usePagination(filteredProducts, PAGE_SIZE, [query, selectedCats, maxPrice, minRating, inStockOnly, sortBy]);
 
   const recentViewedProducts = useMemo(
-    () => recentlyViewed.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean).slice(0, 3),
-    [recentlyViewed]
+    () => recentlyViewed.map((id) => products.find((p) => p.id === id)).filter(Boolean).slice(0, 3),
+    [products, recentlyViewed]
   );
 
   const shopJsonLd = useMemo(
@@ -120,7 +136,7 @@ export default function ShopAllPage() {
 
   const filterPanelElement = (
     <ShopFiltersPanel
-      categoryOptions={CATEGORY_OPTIONS}
+      categoryOptions={categoryOptions}
       selectedCats={selectedCats}
       onToggleCategory={toggleCategory}
       maxPrice={maxPrice}

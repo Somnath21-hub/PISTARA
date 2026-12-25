@@ -9,15 +9,15 @@ import ProductOverviewSection from '../components/sections/product-details/Produ
 import ProductNutritionSection from '../components/sections/product-details/ProductNutritionSection';
 import FrequentlyBoughtSection from '../components/sections/product-details/FrequentlyBoughtSection';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS, formatINR } from '../data/catalog';
-
-const WEIGHTS = ['100g', '250g', '500g', '1kg'];
+import { formatINR } from '../data/catalog';
+import { getDefaultPackSize, getPackPricePair, getPackSizes } from '../utils/productPrices';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const {
+    products,
     addToCart,
     wishlist,
     toggleWishlist,
@@ -28,24 +28,27 @@ export default function ProductDetailPage() {
   } = useStore();
 
   const product = useMemo(
-    () => PRODUCTS.find((p) => p.id === slug || p.slug === slug) || null,
-    [slug]
+    () => products.find((p) => p.id === slug || p.slug === slug) || null,
+    [products, slug]
   );
 
-  const requestedWeight = searchParams.get('weight');
-  const initialWeight = WEIGHTS.includes(requestedWeight) ? requestedWeight : '250g';
+  const packSizes = useMemo(() => (product ? getPackSizes(product) : ['250g']), [product]);
+  const defaultPack = useMemo(() => (product ? getDefaultPackSize(product) : '250g'), [product]);
 
-  const [mainImg, setMainImg] = useState(product?.gallery[0].src || '');
+  const requestedWeight = searchParams.get('weight');
+  const initialWeight = packSizes.includes(requestedWeight) ? requestedWeight : defaultPack;
+
+  const [mainImg, setMainImg] = useState(product?.gallery?.[0]?.src || product?.image || '');
   const [selectedWeight, setSelectedWeight] = useState(initialWeight);
   const [qty, setQty] = useState(1);
 
   useEffect(() => {
     if (!product) return;
-    setMainImg(product.gallery[0].src);
-    setSelectedWeight(WEIGHTS.includes(requestedWeight) ? requestedWeight : '250g');
+    setMainImg(product.gallery?.[0]?.src || product.image || '');
+    setSelectedWeight(packSizes.includes(requestedWeight) ? requestedWeight : defaultPack);
     setQty(1);
     markRecentlyViewed(product.id);
-  }, [product, requestedWeight, markRecentlyViewed]);
+  }, [product, packSizes, defaultPack, requestedWeight, markRecentlyViewed]);
 
   const productJsonLd = useMemo(() => {
     if (!product) return null;
@@ -90,12 +93,12 @@ export default function ProductDetailPage() {
     };
   }, [product]);
 
-  // Pick 2 companion products for Frequently Bought Together
+  // Pick up to 2 companion products for Frequently Bought Together
   const companions = useMemo(() => {
     if (!product) return [];
-    const others = PRODUCTS.filter((p) => p.id !== product.id);
-    return [product, others[0], others[1]];
-  }, [product]);
+    const others = products.filter((p) => p.id !== product.id);
+    return [product, ...others.slice(0, 2)];
+  }, [products, product]);
 
   if (!product) {
     return (
@@ -125,20 +128,21 @@ export default function ProductDetailPage() {
     );
   }
 
-  const [price, mrp] = product.prices[selectedWeight] || product.prices['250g'];
-  const discountPct = Math.round(((mrp - price) / mrp) * 100);
+  const activeWeight = packSizes.includes(selectedWeight) ? selectedWeight : defaultPack;
+  const { price, mrp } = getPackPricePair(product, activeWeight);
+  const discountPct = mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const isWish = wishlist.includes(product.id);
-  const bundleRawTotal = companions.reduce((sum, p) => sum + p.prices['250g'][0], 0);
-  const bundleDiscount = 148;
+  const bundleRawTotal = companions.reduce((sum, p) => sum + getPackPricePair(p).price, 0);
+  const bundleDiscount = companions.length >= 2 ? 148 : 0;
   const bundleTotal = Math.max(0, bundleRawTotal - bundleDiscount);
 
   const handleAdd = () => {
     addToCart(
       {
-        key: `${product.id}-${selectedWeight}`,
+        key: `${product.id}-${activeWeight}`,
         productId: product.id,
-        name: `${product.name} (${selectedWeight})`,
-        weight: selectedWeight,
+        name: `${product.name} (${activeWeight})`,
+        weight: activeWeight,
         price,
         image: product.image,
       },
@@ -149,10 +153,10 @@ export default function ProductDetailPage() {
   const handleBuyNow = () => {
     addToCart(
       {
-        key: `${product.id}-${selectedWeight}`,
+        key: `${product.id}-${activeWeight}`,
         productId: product.id,
-        name: `${product.name} (${selectedWeight})`,
-        weight: selectedWeight,
+        name: `${product.name} (${activeWeight})`,
+        weight: activeWeight,
         price,
         image: product.image,
       },
@@ -164,16 +168,17 @@ export default function ProductDetailPage() {
 
   const handleBundleAdd = () => {
     companions.forEach((c) => {
+      const { packSize, price: packPrice } = getPackPricePair(c);
       addToCart({
-        key: `${c.id}-250g`,
+        key: `${c.id}-${packSize}`,
         productId: c.id,
-        name: `${c.name} (250g)`,
-        weight: '250g',
-        price: c.prices['250g'][0],
+        name: `${c.name} (${packSize})`,
+        weight: packSize,
+        price: packPrice,
         image: c.image,
       });
     });
-    showToast('Added all 3 bundle items to your bag!');
+    showToast(`Added all ${companions.length} bundle items to your bag!`);
   };
 
   return (
@@ -197,10 +202,10 @@ export default function ProductDetailPage() {
 
         <ProductOverviewSection
           product={product}
-          weights={WEIGHTS}
+          weights={packSizes}
           mainImg={mainImg}
           onSelectImg={setMainImg}
-          selectedWeight={selectedWeight}
+          selectedWeight={activeWeight}
           onSelectWeight={setSelectedWeight}
           qty={qty}
           onQtyChange={setQty}
@@ -215,12 +220,14 @@ export default function ProductDetailPage() {
 
         <ProductNutritionSection product={product} />
 
-        <FrequentlyBoughtSection
-          companions={companions}
-          bundleTotal={bundleTotal}
-          bundleDiscount={bundleDiscount}
-          onAddBundle={handleBundleAdd}
-        />
+        {companions.length >= 2 && (
+          <FrequentlyBoughtSection
+            companions={companions}
+            bundleTotal={bundleTotal}
+            bundleDiscount={bundleDiscount}
+            onAddBundle={handleBundleAdd}
+          />
+        )}
 
         <ProductReviews
           product={product}
@@ -233,7 +240,7 @@ export default function ProductDetailPage() {
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-light-surface-container-lowest border-t border-light-outline-variant px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
         <div>
           <p className="text-label-sm text-light-on-surface-variant truncate max-w-[160px]">
-            {product.name} · {selectedWeight}
+            {product.name} · {activeWeight}
           </p>
           <p className="text-title-lg text-light-primary font-semibold tabular-nums">{formatINR(price)}</p>
         </div>

@@ -21,6 +21,9 @@ const AdminCustomerMessagePage = lazy(() => import('./pages/AdminCustomerMessage
 const AdminInventoryPage = lazy(() => import('./pages/AdminInventoryPage'));
 const AdminInventoryDetailPage = lazy(() => import('./pages/AdminInventoryDetailPage'));
 const AdminInventoryFormPage = lazy(() => import('./pages/AdminInventoryFormPage'));
+const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
+const AdminCatalogFormPage = lazy(() => import('./pages/AdminCatalogFormPage'));
+const AdminCategoriesPage = lazy(() => import('./pages/AdminCategoriesPage'));
 const AdminCouponsPage = lazy(() => import('./pages/AdminCouponsPage'));
 
 function PageLoader() {
@@ -58,6 +61,10 @@ export default function App() {
           <Route path="/admin/customers" element={<AdminCustomersPage />} />
           <Route path="/admin/customers/:customerKey" element={<AdminCustomerDetailPage />} />
           <Route path="/admin/customers/:customerKey/message" element={<AdminCustomerMessagePage />} />
+          <Route path="/admin/catalog" element={<AdminCatalogPage />} />
+          <Route path="/admin/catalog/new" element={<AdminCatalogFormPage />} />
+          <Route path="/admin/catalog/:productId/edit" element={<AdminCatalogFormPage />} />
+          <Route path="/admin/categories" element={<AdminCategoriesPage />} />
           <Route path="/admin/inventory" element={<AdminInventoryPage />} />
           <Route path="/admin/inventory/new" element={<AdminInventoryFormPage />} />
           <Route path="/admin/inventory/:invId" element={<AdminInventoryDetailPage />} />

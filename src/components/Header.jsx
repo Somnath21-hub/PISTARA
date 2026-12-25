@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS, formatINR } from '../data/catalog';
+import { formatINR } from '../data/catalog';
+import { getPackPricePair } from '../utils/productPrices';
 import useDialogBehavior from '../hooks/useDialogBehavior';
 import Icon from './Icon';
 import BrandLogo from './BrandLogo';
@@ -12,6 +13,7 @@ export default function Header() {
   const {
     cartSummary,
     wishlist,
+    products,
     setIsCartOpen,
     setIsWishlistOpen,
     addRecentSearch,
@@ -172,22 +174,25 @@ export default function Header() {
                       Popular Packs
                     </h4>
                     <div className="flex flex-col gap-2.5">
-                      {PRODUCTS.slice(0, 2).map((p) => (
-                        <Link
-                          key={p.id}
-                          to={`/product/${p.slug}`}
-                          onClick={() => setMegaOpen(false)}
-                          className="flex items-center gap-3 p-2 rounded hover:bg-light-surface-container-low"
-                        >
-                          <img src={p.image} alt={p.name} width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 rounded object-cover" />
-                          <div className="min-w-0">
-                            <p className="text-title-sm text-light-on-surface truncate">{p.name}</p>
-                            <p className="text-body-sm text-light-primary tabular-nums">
-                              {formatINR(p.prices['250g'][0])} · 250g
-                            </p>
-                          </div>
-                        </Link>
-                      ))}
+                      {products.slice(0, 2).map((p) => {
+                        const { packSize, price } = getPackPricePair(p);
+                        return (
+                          <Link
+                            key={p.id}
+                            to={`/product/${p.slug}`}
+                            onClick={() => setMegaOpen(false)}
+                            className="flex items-center gap-3 p-2 rounded hover:bg-light-surface-container-low"
+                          >
+                            <img src={p.image} alt={p.name} width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 rounded object-cover" />
+                            <div className="min-w-0">
+                              <p className="text-title-sm text-light-on-surface truncate">{p.name}</p>
+                              <p className="text-body-sm text-light-primary tabular-nums">
+                                {formatINR(price)} · {packSize}
+                              </p>
+                            </div>
+                          </Link>
+                        );
+                      })}
                     </div>
                   </div>
 

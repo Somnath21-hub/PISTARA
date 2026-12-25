@@ -2,9 +2,14 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../Icon';
 import SectionHeading from '../../SectionHeading';
-import { CATEGORIES } from '../../../data/catalog';
+import { useStore } from '../../../context/StoreContext';
 
 export default function CategorySection() {
+  const { categories } = useStore();
+  const visibleCategories = categories.filter(
+    (cat) => cat.active !== false && cat.showOnHome !== false
+  );
+
   return (
     <section id="categories" className="py-12 lg:py-section px-4 lg:px-8 max-w-[1280px] mx-auto">
       <SectionHeading
@@ -22,7 +27,7 @@ export default function CategorySection() {
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-5">
-        {CATEGORIES.map((cat) => (
+        {visibleCategories.map((cat) => (
           <Link
             key={cat.id}
             to={cat.filterCat === 'all' ? '/shop' : `/shop?cat=${cat.filterCat}`}

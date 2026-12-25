@@ -2,25 +2,27 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
+import { getDefaultPackSize, getPackPricePair, getPackSizes } from '../utils/productPrices';
 import Icon from './Icon';
-
-const WEIGHTS = ['100g', '250g', '500g', '1kg'];
 
 export default React.memo(function ProductCard({ product, layout = 'grid' }) {
   const { addToCart, wishlist, toggleWishlist } = useStore();
-  const [selectedWeight, setSelectedWeight] = useState('250g');
-  const productUrl = `/product/${product.id}?weight=${selectedWeight}`;
+  const packSizes = getPackSizes(product);
+  const defaultPack = getDefaultPackSize(product);
+  const [selectedWeight, setSelectedWeight] = useState(defaultPack);
+  const activeWeight = packSizes.includes(selectedWeight) ? selectedWeight : defaultPack;
+  const productUrl = `/product/${product.id}?weight=${encodeURIComponent(activeWeight)}`;
 
-  const [price, mrp] = product.prices[selectedWeight] || product.prices['250g'];
-  const discountPct = Math.round(((mrp - price) / mrp) * 100);
+  const { price, mrp } = getPackPricePair(product, activeWeight);
+  const discountPct = mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const isWish = wishlist.includes(product.id);
 
   const handleAdd = () => {
     addToCart({
-      key: `${product.id}-${selectedWeight}`,
+      key: `${product.id}-${activeWeight}`,
       productId: product.id,
-      name: `${product.name} (${selectedWeight})`,
-      weight: selectedWeight,
+      name: `${product.name} (${activeWeight})`,
+      weight: activeWeight,
       price,
       image: product.image,
     });
@@ -61,7 +63,9 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
           <div className="flex flex-wrap items-center gap-2 text-body-sm text-light-on-surface-variant">
             <span>{product.origin}</span>
             <span>·</span>
-            <span className="text-success font-medium">In Stock</span>
+            <span className={product.inStock ? 'text-success font-medium' : 'text-warning font-medium'}>
+              {product.inStock ? 'In Stock' : 'Out of Stock'}
+            </span>
             <span>·</span>
             <span className="inline-flex items-center gap-0.5 text-light-on-surface tabular-nums">
               <Icon name="star" filled className="text-body-md text-gold-accent" />
@@ -76,14 +80,14 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
           </Link>
           <p className="text-body-sm text-light-on-surface-variant line-clamp-2">{product.description}</p>
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            {WEIGHTS.map((sz) => (
+            {packSizes.map((sz) => (
               <button
                 key={sz}
                 type="button"
-                aria-pressed={selectedWeight === sz}
+                aria-pressed={activeWeight === sz}
                 onClick={() => setSelectedWeight(sz)}
                 className={`px-2.5 py-1 rounded text-label-sm border transition-colors duration-state-change ${
-                  selectedWeight === sz
+                  activeWeight === sz
                     ? 'border-light-primary bg-light-primary text-light-on-primary'
                     : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary'
                 }`}
@@ -134,9 +138,11 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
             />
           </Link>
-          <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm pointer-events-none">
-            {product.badge}
-          </span>
+          {product.badge && (
+            <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm pointer-events-none">
+              {product.badge}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => toggleWishlist(product.id)}
@@ -173,14 +179,14 @@ export default React.memo(function ProductCard({ product, layout = 'grid' }) {
           </div>
 
           <div className="flex items-center flex-wrap gap-1.5 pt-1">
-            {WEIGHTS.map((sz) => (
+            {packSizes.map((sz) => (
               <button
                 key={sz}
                 type="button"
-                aria-pressed={selectedWeight === sz}
+                aria-pressed={activeWeight === sz}
                 onClick={() => setSelectedWeight(sz)}
                 className={`px-2 py-1 rounded text-label-sm border transition-colors duration-state-change ${
-                  selectedWeight === sz
+                  activeWeight === sz
                     ? 'border-light-primary bg-light-primary text-light-on-primary'
                     : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary'
                 }`}

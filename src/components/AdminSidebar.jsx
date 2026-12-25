@@ -7,6 +7,8 @@ const DEFAULT_NAV = [
   { id: 'overview', label: 'Overview', icon: 'dashboard', to: '/admin' },
   { id: 'orders', label: 'Orders', icon: 'receipt_long', to: '/admin/orders' },
   { id: 'customers', label: 'Customers', icon: 'group', to: '/admin/customers' },
+  { id: 'catalog', label: 'Catalog', icon: 'storefront', to: '/admin/catalog' },
+  { id: 'categories', label: 'Categories', icon: 'category', to: '/admin/categories' },
   { id: 'inventory', label: 'Inventory', icon: 'inventory_2', to: '/admin/inventory' },
   { id: 'campaigns', label: 'Coupons', icon: 'sell', to: '/admin/coupons' },
 ];
@@ -24,6 +26,7 @@ export default function AdminSidebar({
   activeNav = 'overview',
   customerKey = '',
   invId = '',
+  productId = '',
   onSelectNav,
   pendingCount = 0,
   lowStockCount = 0,
@@ -31,6 +34,9 @@ export default function AdminSidebar({
   const isDashboard = mode === 'dashboard';
   const isOrders = mode === 'orders';
   const isCustomers = mode === 'customers';
+  const isCatalog = mode === 'catalog';
+  const isCatalogForm = mode === 'catalog-form';
+  const isCategories = mode === 'categories';
   const isInventory = mode === 'inventory';
   const isInventoryDetail = mode === 'inventory-detail';
   const isInventoryForm = mode === 'inventory-form';
@@ -39,7 +45,9 @@ export default function AdminSidebar({
   const isCustomerDetail = mode === 'customer-detail';
   const isCustomerMessage = mode === 'customer-message';
 
-  const mobileLinkTo = isInventoryForm && invId
+  const mobileLinkTo = isCatalogForm
+    ? '/admin/catalog'
+    : isInventoryForm && invId
     ? `/admin/inventory/${invId}`
     : isInventoryDetail || isInventoryForm
     ? '/admin/inventory'
@@ -49,11 +57,13 @@ export default function AdminSidebar({
     ? '/admin/customers'
     : isDetail
     ? '/admin/orders'
-    : isOrders || isCustomers || isInventory || isCoupons
+    : isOrders || isCustomers || isCatalog || isCategories || isInventory || isCoupons
     ? '/admin'
     : '/';
 
-  const mobileLinkLabel = isInventoryDetail || isInventoryForm
+  const mobileLinkLabel = isCatalogForm
+    ? 'Catalog'
+    : isInventoryDetail || isInventoryForm
     ? 'Inventory'
     : isCustomerMessage
     ? 'Profile'
@@ -61,7 +71,7 @@ export default function AdminSidebar({
     ? 'Customers'
     : isDetail
     ? 'Orders'
-    : isOrders || isCustomers || isInventory || isCoupons
+    : isOrders || isCustomers || isCatalog || isCategories || isInventory || isCoupons
     ? 'Dashboard'
     : 'Store';
 
@@ -144,6 +154,27 @@ export default function AdminSidebar({
                   <span>Customers</span>
                 </span>
               </Link>
+            </>
+          ) : isCatalogForm ? (
+            <>
+              <Link to="/admin" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="dashboard" className="text-title-md" />
+                  <span>Dashboard</span>
+                </span>
+              </Link>
+              <Link to="/admin/catalog" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="arrow_back" className="text-title-md" />
+                  <span>All Products</span>
+                </span>
+              </Link>
+              <span aria-current="page" className={navItemClass(true)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name={productId ? 'edit' : 'add'} className="text-title-md" />
+                  <span>{productId ? 'Edit Product' : 'Add Product'}</span>
+                </span>
+              </span>
             </>
           ) : isInventoryDetail || isInventoryForm ? (
             <>
@@ -250,6 +281,10 @@ export default function AdminSidebar({
                 ? item.id === 'orders'
                 : isCustomers
                 ? item.id === 'customers'
+                : isCatalog
+                ? item.id === 'catalog'
+                : isCategories
+                ? item.id === 'categories'
                 : isInventory
                 ? item.id === 'inventory'
                 : isCoupons
@@ -294,7 +329,7 @@ export default function AdminSidebar({
       </div>
 
       <div className="hidden lg:flex flex-col gap-3 pt-4 border-t border-light-primary-container">
-        {(isDashboard || isOrders || isCustomers || isInventory || isCoupons) && (
+        {(isDashboard || isOrders || isCustomers || isCatalog || isCategories || isInventory || isCoupons) && (
           <div className="px-3 py-2.5 rounded-md bg-light-primary-container/70 text-label-sm text-light-on-primary-container">
             <span className="flex items-center gap-1.5 font-semibold text-light-on-primary">
               <span className="w-2 h-2 rounded-full bg-gold-accent" />

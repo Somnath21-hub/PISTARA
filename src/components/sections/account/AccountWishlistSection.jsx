@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../Icon';
 import { formatINR } from '../../../data/catalog';
+import { getPackPricePair } from '../../../utils/productPrices';
 
 export default function AccountWishlistSection({
   wishlistProducts,
@@ -25,7 +26,7 @@ export default function AccountWishlistSection({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {wishlistProducts.map((p) => {
-            const price = p.prices['250g'][0];
+            const { packSize, price } = getPackPricePair(p);
             return (
               <div
                 key={p.id}
@@ -47,7 +48,7 @@ export default function AccountWishlistSection({
                     {p.name}
                   </Link>
                   <p className="text-body-sm text-light-on-surface-variant tabular-nums">
-                    250g · {formatINR(price)}
+                    {packSize} · {formatINR(price)}
                   </p>
                 </div>
                 <div className="flex gap-2 mt-auto">
@@ -56,10 +57,10 @@ export default function AccountWishlistSection({
                     onClick={() =>
                       onAddToCart(
                         {
-                          key: `${p.id}-250g`,
+                          key: `${p.id}-${packSize}`,
                           productId: p.id,
-                          name: `${p.name} (250g)`,
-                          weight: '250g',
+                          name: `${p.name} (${packSize})`,
+                          weight: packSize,
                           price,
                           image: p.image,
                         },

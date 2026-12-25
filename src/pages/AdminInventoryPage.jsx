@@ -13,10 +13,10 @@ import { downloadCsv, getPendingDispatchCount, getStockStatus } from '../utils/a
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 
 function exportInventoryCsv(items, label = 'all') {
-  const headers = ['SKU ID', 'Product Name', 'Batch', 'Stock (kg)', 'Max Capacity (kg)', 'Fill %', 'Status'];
+  const headers = ['SKU ID', 'Product Name', 'Batch', 'Unit', 'Stock', 'Max Capacity', 'Fill %', 'Status'];
   const rows = items.map((item) => {
     const info = getStockStatus(item);
-    return [item.id, item.name, item.batch, item.stockKg, item.maxKg, `${info.pct}%`, info.label];
+    return [item.id, item.name, item.batch, item.unit || 'kg', item.stockKg, item.maxKg, `${info.pct}%`, info.label];
   });
   downloadCsv(`pistara-inventory-${label}.csv`, headers, rows);
 }
@@ -316,7 +316,7 @@ export default function AdminInventoryPage() {
                                     {item.name}
                                   </Link>
                                   <span className="text-label-sm text-light-on-surface-variant tabular-nums">
-                                    Batch #{item.batch} · Max {item.maxKg} kg
+                                    Batch #{item.batch} · Max {item.maxKg} {item.unit || 'kg'}
                                   </span>
                                 </div>
                               </div>
@@ -355,7 +355,7 @@ export default function AdminInventoryPage() {
                                   isLow ? 'text-warning' : isHealthy ? 'text-success' : 'text-light-primary'
                                 }`}
                               >
-                                {item.stockKg} kg
+                                {item.stockKg} {item.unit || 'kg'}
                               </span>
                             </td>
                             <td className="py-4 px-4 text-right whitespace-nowrap">

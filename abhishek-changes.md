@@ -243,6 +243,55 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 
 ---
 
+## 19. Admin Product Catalog CRUD, Dynamic Pack Sizes & Storefront Sync
+- **New lazy-loaded Catalog routes** (`src/App.jsx`, `noindex, nofollow` via `SEOHead`):
+  - **`/admin/catalog`** (`src/pages/AdminCatalogPage.jsx`): 4 KPI cards (clickable `All Products`, `In Stock`, `Out of Stock` + `Categories`), search (name, ID, slug, origin, badge), category filter, sort (`Popular`, `Price: Low–High`, `Price: High–Low`, `Name: A–Z`), dynamic multi-pack CSV export, **`+ Add Product`** button, 1-click availability toggle, live storefront link, **`Edit`** action, and paginated table via `TablePaginationFooter`.
+  - **`/admin/catalog/new`** & **`/admin/catalog/:productId/edit`** (`src/pages/AdminCatalogFormPage.jsx`): 6-section create/edit studio covering:
+    1. **Basic Identity & Category** (auto-slugify `id`/`slug` on create, catalog category, homepage group, origin, badge, `In Stock` toggle).
+    2. **Dynamic Pack Sizes & Pricing (INR)**: Single header **`Add Pack Size`** button opens an accessible pop-up modal (`useDialogBehavior`, rendered outside `<form>`; inline picker panel and duplicate dashed grid tile removed) to add presets (`50g`–`5kg`, `100gm`–`500gm`, `1 pack`, `1 box`, `6 pcs`, `12 pcs`) or custom size + unit (`g`, `gm`, `kg`, `ml`, `L`, `pcs`, `pack`, `box`, `jar`, `dozen`, or custom unit), inline edit/remove rows, live `% OFF` badges, and duplicate / `selling > MRP` validation.
+    3. **Description, Ingredients & Harvest Story**.
+    4. **Product Specifications** (shelf life, packaging, allergen, storage).
+    5. **Nutrition Facts** with editable serving basis (`100g`, `100gm`, `100ml`, `30g`, `50g`, `1 pack`, `1 piece`, `1 box`) and add/remove rows.
+    6. **Product Images (Max 5)** via the new `MultiImageUploader` component.
+    - Includes a sticky **Storefront Preview** card and inline-confirmed **Delete Product** on edit mode.
+- **New shared helpers & components**:
+  - `src/utils/productPrices.js`: `PRESET_PACK_SIZES`, `PACK_UNIT_OPTIONS`, `SERVING_BASIS_PRESETS`, `formatPackLabel()`, `parsePackSize()`, `getPackSizes()`, `getDefaultPackSize()`, and `getPackPricePair()`.
+  - `src/components/MultiImageUploader.jsx`: Reusable 5-slot uploader with local file upload (2 MB/file limit stored as Data URLs), **Set Main** promotion, removal, and collapsible Pistara catalog library picker.
+- **Dynamic `products` state & storefront sync** (`src/context/StoreContext.jsx`):
+  - Added `products`, `createProduct`, `updateProduct`, `toggleProductStock`, and `deleteProduct` persisted to `localStorage` under `pistara_products`.
+  - Updated storefront & shared components to read `products` from `useStore()` and resolve dynamic pack sizes via `productPrices.js` instead of hardcoded `PRODUCTS` / `'250g'` keys: `Header.jsx`, `ProductCard.jsx`, `ReviewModal.jsx`, `WishlistDrawer.jsx`, `AccountWishlistSection.jsx`, `BestsellersSection.jsx`, `RecentlyViewedSection.jsx`, `ProductOverviewSection.jsx`, `ProductNutritionSection.jsx` (renders `product.servingSize`), `FrequentlyBoughtSection.jsx` (guarded for `companions.length >= 2` with dynamic bundle count), `HomePage.jsx`, `ShopAllPage.jsx`, and `ProductDetailPage.jsx`.
+- **Navigation updates** (`src/components/AdminSidebar.jsx`): Added **Catalog** (`/admin/catalog`) nav link plus `mode="catalog"` and `mode="catalog-form"`.
+
+---
+
+## 20. Upgraded Admin Inventory Management (Picker, Units, Pricing & Gallery)
+- **New reusable searchable dropdown** (`src/components/SearchableSelect.jsx`): Accessible `role="combobox"` / `role="listbox"` selector with keyboard navigation, outside-click close, thumbnails, and clear button.
+- **Enhanced Inventory Create/Edit Form** (`src/pages/AdminInventoryFormPage.jsx`):
+  - **Catalog product auto-fill**: Selecting a product via `SearchableSelect` populates name, SKU, category, origin, shelf life, storage notes, suggested batch code, default 1kg/top-pack selling price, and up to 5 gallery images.
+  - **Flexible measurement units**: Supports `kg`, `gm`, `g`, `ml`, `L`, `pcs`, `box`, `pack`, `jar`, `dozen`, or a custom unit across validation, preview, CSV export, detail view, and activity logs.
+  - **Extended batch metadata & pricing**: Added `sku`, `costPrice`, `sellingPrice` (with live margin ₹ and `%`), `harvestDate`, `expiryDate` (validated after harvest date), `shelfLife`, `grade`, `supplier`, and `warehouse`.
+  - **Multi-image gallery**: Replaced single-image picker with `MultiImageUploader` (up to 5 images per batch) backed by `MAX_INVENTORY_IMAGES` and `getInventoryImages()` in `src/utils/inventoryImages.js`.
+- **Updated Inventory Detail, List & Dashboard** (`src/pages/AdminInventoryDetailPage.jsx`, `src/pages/AdminInventoryPage.jsx`, `src/components/sections/admin/AdminInventorySection.jsx`, `src/context/StoreContext.jsx`):
+  - Detail page now features an interactive thumbnail gallery, cost/selling/margin breakdown, extended batch metadata, and unit-aware stock KPIs, quick deltas, and adjustment logs.
+  - Inventory list, CSV export (added `Unit` column), and dashboard section now display each batch's configured `unit` instead of hardcoded `kg`.
+  - `createInventoryItem`, `updateInventoryItem`, and `adjustInventory` in `StoreContext.jsx` persist `images`, `unit`, `sku`, pricing, dates, supplier, warehouse, and grade.
+
+---
+
+## 21. Admin Categories Page (`/admin/categories`) & Dynamic Category Sync
+- **New lazy-loaded route `/admin/categories`** (`src/pages/AdminCategoriesPage.jsx`, `noindex, nofollow` via `SEOHead`, wired in `src/App.jsx`):
+  - **4 KPI cards**: clickable `All Categories`, `Active`, `Hidden`, plus `On Homepage` summary card.
+  - **Filter & sort toolbar**: search (name, ID, subtitle, filter key), placement filter (`Homepage + Shop` / `Shop Only`), sort (`Default`, `Name: A–Z`, `Name: Z–A`, `Most Products`), and CSV export (`downloadCsv`).
+  - **Paginated table** (`TablePaginationFooter`): thumbnail `<img>`, name/subtitle/ID, filter key badge, live linked product count from `products`, placement badge, 1-click **Active / Hidden** toggle, storefront `/shop?cat=...` link, and **Edit** button.
+  - **Accessible Create / Edit Category pop-up modal** (`useDialogBehavior`): auto-slugified ID on create, shop filter key presets (`datalist`), cover image upload (≤ 2 MB Data URL) or Pistara library picker (`INVENTORY_IMAGE_OPTIONS`), `Active` / `Show on Homepage` toggles, inline validation, and inline-confirmed **Delete**.
+- **Dynamic `categories` state & storefront sync** (`src/context/StoreContext.jsx`):
+  - Added `categories` persisted under `pistara_categories` (seeded from `CATEGORIES`) plus `createCategory`, `updateCategory`, `toggleCategoryActive`, and `deleteCategory`.
+  - Updated `CategorySection.jsx` (filters `active` & `showOnHome`), `ShopAllPage.jsx`, `AdminCatalogPage.jsx`, and `AdminCatalogFormPage.jsx` to read live categories from `useStore()`.
+- **Navigation update** (`src/components/AdminSidebar.jsx`): Added **Categories** (`/admin/categories`) nav link and `mode="categories"`.
+- **Verification**: `npm run build` succeeded in **2.82s** (118 modules; lazy chunks include `AdminCategoriesPage`: `24.28 kB` / `6.25 kB` gzip, `AdminCatalogPage`: `15.61 kB` / `4.29 kB` gzip, `AdminCatalogFormPage`: `31.07 kB` / `7.57 kB` gzip, `AdminInventoryFormPage`: `25.49 kB` / `6.88 kB` gzip, `MultiImageUploader`: `5.57 kB` / `2.12 kB` gzip).
+
+---
+
 ## Commit History (`origin/main`)
 
 | Commit | Summary |
@@ -253,3 +302,4 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 | `5868404` | Refactor oversized pages into reusable components and custom hooks (`useDialogBehavior`, `usePagination`, `Breadcrumb`, `QuantityStepper`, `AdminSidebar`, `AdminRevenueChart`, `ProductReviews`, `HomeBoxBuilder`) |
 | `32fdc1d` | Refactor all 8 pages into 30 independent section components + shared `SectionHeading` (-67.1% page line count) |
 | `f721e26` | Add `/admin/orders`, `/admin/customers`, `/admin/customers/:customerKey`, `/admin/customers/:customerKey/message`, avatars, and update `abhishek-changes.md` |
+| `8f452af` | Add inventory CRUD with images, coupons page, shared `adminHelpers`, CSV hardening, and update `abhishek-changes.md` |

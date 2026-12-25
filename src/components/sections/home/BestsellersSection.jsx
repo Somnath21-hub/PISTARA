@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import ProductCard from '../../ProductCard';
 import SectionHeading from '../../SectionHeading';
-import { PRODUCTS } from '../../../data/catalog';
+import { useStore } from '../../../context/StoreContext';
+import { getPackPricePair } from '../../../utils/productPrices';
 
 const BESTSELLER_FILTERS = [
   { id: 'all', label: 'All' },
@@ -11,20 +12,21 @@ const BESTSELLER_FILTERS = [
 ];
 
 export default function BestsellersSection() {
+  const { products } = useStore();
   const [homeFilter, setHomeFilter] = useState('all');
   const [homeSort, setHomeSort] = useState('popular');
 
   const visibleProducts = useMemo(() => {
-    const filtered = PRODUCTS.filter(
+    const filtered = products.filter(
       (p) => homeFilter === 'all' || p.homeCategory === homeFilter
     );
     const copy = [...filtered];
-    if (homeSort === 'price-asc') copy.sort((a, b) => a.prices['250g'][0] - b.prices['250g'][0]);
-    if (homeSort === 'price-desc') copy.sort((a, b) => b.prices['250g'][0] - a.prices['250g'][0]);
+    if (homeSort === 'price-asc') copy.sort((a, b) => getPackPricePair(a).price - getPackPricePair(b).price);
+    if (homeSort === 'price-desc') copy.sort((a, b) => getPackPricePair(b).price - getPackPricePair(a).price);
     if (homeSort === 'rating') copy.sort((a, b) => b.rating - a.rating);
     if (homeSort === 'popular') copy.sort((a, b) => a.popularityRank - b.popularityRank);
     return copy;
-  }, [homeFilter, homeSort]);
+  }, [products, homeFilter, homeSort]);
 
   return (
     <section
