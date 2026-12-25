@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import CartDrawer from './components/CartDrawer';
@@ -7,30 +7,48 @@ import QuickViewModal from './components/QuickViewModal';
 import ReviewModal from './components/ReviewModal';
 import Toast from './components/Toast';
 import HomePage from './pages/HomePage';
-import ShopAllPage from './pages/ShopAllPage';
-import ProductDetailPage from './pages/ProductDetailPage';
-import BoxBuilderPage from './pages/BoxBuilderPage';
-import CheckoutPage from './pages/CheckoutPage';
-import OrderTrackingPage from './pages/OrderTrackingPage';
-import CustomerAccountPage from './pages/CustomerAccountPage';
-import MerchantAdminPage from './pages/MerchantAdminPage';
+
+const ShopAllPage = lazy(() => import('./pages/ShopAllPage'));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
+const BoxBuilderPage = lazy(() => import('./pages/BoxBuilderPage'));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const OrderTrackingPage = lazy(() => import('./pages/OrderTrackingPage'));
+const CustomerAccountPage = lazy(() => import('./pages/CustomerAccountPage'));
+const MerchantAdminPage = lazy(() => import('./pages/MerchantAdminPage'));
+
+function PageLoader() {
+  return (
+    <div
+      className="min-h-screen flex items-center justify-center bg-light-surface text-light-primary"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-8 h-8 rounded-full border-2 border-light-outline-variant border-t-light-primary animate-spin" />
+        <span className="text-label-md text-light-on-surface-variant">Loading Pistara…</span>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <>
       <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/shop" element={<ShopAllPage />} />
-        <Route path="/product/:slug" element={<ProductDetailPage />} />
-        <Route path="/build-box" element={<BoxBuilderPage />} />
-        <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/track-order" element={<OrderTrackingPage />} />
-        <Route path="/track-order/:orderId" element={<OrderTrackingPage />} />
-        <Route path="/account" element={<CustomerAccountPage />} />
-        <Route path="/admin" element={<MerchantAdminPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/shop" element={<ShopAllPage />} />
+          <Route path="/product/:slug" element={<ProductDetailPage />} />
+          <Route path="/build-box" element={<BoxBuilderPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/track-order" element={<OrderTrackingPage />} />
+          <Route path="/track-order/:orderId" element={<OrderTrackingPage />} />
+          <Route path="/account" element={<CustomerAccountPage />} />
+          <Route path="/admin" element={<MerchantAdminPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
 
       {/* Global Overlays */}
       <CartDrawer />

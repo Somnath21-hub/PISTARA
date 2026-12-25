@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import ProductCard from '../components/ProductCard';
 import Icon from '../components/Icon';
+import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import { PRODUCTS, formatINR } from '../data/catalog';
 
@@ -35,13 +36,15 @@ export default function ShopAllPage() {
   const [viewMode, setViewMode] = useState('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Sync URL query param changes
+  // Sync URL query param changes (including clearing filters on /shop)
   useEffect(() => {
     const urlQ = searchParams.get('q') || '';
     const urlCat = searchParams.get('cat');
-    if (urlQ !== query) setQuery(urlQ);
+    setQuery(urlQ);
     if (urlCat && ALL_CAT_VALUES.includes(urlCat)) {
       setSelectedCats([urlCat]);
+    } else {
+      setSelectedCats(ALL_CAT_VALUES);
     }
   }, [searchParams]);
 
@@ -58,6 +61,7 @@ export default function ShopAllPage() {
     setMinRating(0);
     setInStockOnly(true);
     setWeightBadge('250g');
+    setSortBy('popular');
     setSearchParams({});
   };
 
@@ -116,6 +120,7 @@ export default function ShopAllPage() {
         </h2>
         <input
           type="range"
+          aria-label="Maximum price filter"
           min={250}
           max={1500}
           step={50}
@@ -136,6 +141,7 @@ export default function ShopAllPage() {
             <button
               key={w}
               type="button"
+              aria-pressed={weightBadge === w}
               onClick={() => setWeightBadge(w)}
               className={`px-3 py-1 rounded border text-label-md transition-colors ${
                 weightBadge === w
@@ -152,6 +158,7 @@ export default function ShopAllPage() {
       <div className="border-t border-light-outline-variant pt-5">
         <h2 className="text-title-md text-light-on-surface mb-3 font-semibold">Minimum Rating</h2>
         <select
+          aria-label="Minimum customer rating"
           value={minRating}
           onChange={(e) => setMinRating(Number(e.target.value))}
           className="w-full rounded border border-light-outline-variant bg-light-surface text-body-sm py-2 px-3 focus:border-light-primary"
@@ -176,8 +183,26 @@ export default function ShopAllPage() {
     </div>
   );
 
+  const shopJsonLd = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://pistara.in/' },
+        { '@type': 'ListItem', position: 2, name: 'Shop All', item: 'https://pistara.in/shop' },
+      ],
+    }),
+    []
+  );
+
   return (
     <StoreLayout>
+      <SEOHead
+        title="Shop All Dry Fruits, Nuts & Healthy Snacks — Pistara"
+        description="Browse premium almonds, W180 cashews, roasted pistachios, walnuts, raisins, Medjool dates, Afghani figs, seeds & healthy dry fruit snacks online at Pistara."
+        path="/shop"
+        jsonLd={shopJsonLd}
+      />
       <div className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 py-8">
         {/* Breadcrumb & Title */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-light-outline-variant mb-6">
@@ -209,6 +234,7 @@ export default function ShopAllPage() {
               />
               <input
                 type="search"
+                aria-label="Search products"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search almonds, figs, seeds..."
@@ -229,6 +255,7 @@ export default function ShopAllPage() {
               <button
                 type="button"
                 aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
                 onClick={() => setViewMode('grid')}
                 className={`px-2.5 py-2 transition-colors ${
                   viewMode === 'grid'
@@ -241,6 +268,7 @@ export default function ShopAllPage() {
               <button
                 type="button"
                 aria-label="List view"
+                aria-pressed={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
                 className={`px-2.5 py-2 transition-colors ${
                   viewMode === 'list'
@@ -343,7 +371,7 @@ export default function ShopAllPage() {
                     to={`/product/${p.slug}`}
                     className="flex items-center gap-3 p-3 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors"
                   >
-                    <img src={p.image} alt={p.name} className="w-16 h-16 rounded object-cover shrink-0" />
+                    <img src={p.image} alt={p.name} width={64} height={64} loading="lazy" decoding="async" className="w-16 h-16 rounded object-cover shrink-0" />
                     <div className="min-w-0">
                       <p className="text-title-sm text-light-on-surface truncate">{p.name}</p>
                       <p className="text-body-sm text-light-primary tabular-nums">

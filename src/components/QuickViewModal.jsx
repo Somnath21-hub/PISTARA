@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
@@ -12,6 +12,7 @@ export default function QuickViewModal() {
   const [pincode, setPincode] = useState('');
   const [pinMsg, setPinMsg] = useState('');
   const [pinValid, setPinValid] = useState(true);
+  const closeBtnRef = useRef(null);
 
   useEffect(() => {
     if (quickView) {
@@ -22,11 +23,20 @@ export default function QuickViewModal() {
   }, [quickView]);
 
   useEffect(() => {
+    if (!quickView) return;
+    const prevFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && quickView) setQuickView(null);
+      if (e.key === 'Escape') setQuickView(null);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+    };
   }, [quickView, setQuickView]);
 
   if (!quickView) return null;
@@ -56,6 +66,7 @@ export default function QuickViewModal() {
     >
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-6 shadow-2xl relative">
         <button
+          ref={closeBtnRef}
           type="button"
           onClick={() => setQuickView(null)}
           aria-label="Close quick view"
@@ -65,7 +76,7 @@ export default function QuickViewModal() {
         </button>
 
         <div className="aspect-square rounded overflow-hidden bg-light-surface-container-low">
-          <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+          <img src={product.image} alt={product.name} width={800} height={800} decoding="async" className="w-full h-full object-cover" />
         </div>
 
         <div className="flex flex-col justify-between gap-4">
@@ -91,6 +102,7 @@ export default function QuickViewModal() {
                 <button
                   key={w}
                   type="button"
+                  aria-pressed={selectedWeight === w}
                   onClick={() => setSelectedWeight(w)}
                   className={`px-3 py-1 rounded text-label-sm border transition-colors ${
                     selectedWeight === w
@@ -107,6 +119,8 @@ export default function QuickViewModal() {
             <div className="pt-2 flex items-center gap-2">
               <input
                 type="text"
+                inputMode="numeric"
+                aria-label="Enter 6-digit PIN code"
                 maxLength={6}
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}

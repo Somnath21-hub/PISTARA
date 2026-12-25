@@ -6,13 +6,19 @@ export default function ScrollToTop() {
 
   useEffect(() => {
     if (hash) {
-      const target = document.querySelector(hash);
-      if (target) {
-        setTimeout(() => {
+      let attempts = 0;
+      let timer;
+      const tryScroll = () => {
+        const target = document.querySelector(hash);
+        if (target) {
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 60);
-        return;
-      }
+        } else if (attempts < 10) {
+          attempts += 1;
+          timer = setTimeout(tryScroll, 80);
+        }
+      };
+      tryScroll();
+      return () => clearTimeout(timer);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pathname, hash]);

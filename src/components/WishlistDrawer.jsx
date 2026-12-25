@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
@@ -13,12 +13,23 @@ export default function WishlistDrawer() {
     addToCart,
   } = useStore();
 
+  const closeBtnRef = useRef(null);
+
   useEffect(() => {
+    if (!isWishlistOpen) return;
+    const prevFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && isWishlistOpen) setIsWishlistOpen(false);
+      if (e.key === 'Escape') setIsWishlistOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+    };
   }, [isWishlistOpen, setIsWishlistOpen]);
 
   if (!isWishlistOpen) return null;
@@ -42,6 +53,7 @@ export default function WishlistDrawer() {
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={() => setIsWishlistOpen(false)}
             aria-label="Close wishlist"
@@ -74,6 +86,10 @@ export default function WishlistDrawer() {
                     <img
                       src={p.image}
                       alt={p.name}
+                      width={64}
+                      height={64}
+                      loading="lazy"
+                      decoding="async"
                       className="w-16 h-16 rounded object-cover shrink-0 bg-light-surface-container-low"
                     />
                   </Link>

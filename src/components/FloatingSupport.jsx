@@ -19,6 +19,22 @@ export default function FloatingSupport() {
     },
   ]);
   const endRef = useRef(null);
+  const replyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
 
   useEffect(() => {
     if (open && endRef.current) {
@@ -51,7 +67,8 @@ export default function FloatingSupport() {
     if (!clean) return;
     setMessages((prev) => [...prev, { id: Date.now(), from: 'user', text: clean }]);
     setInput('');
-    setTimeout(() => replyTo(clean), 320);
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    replyTimerRef.current = setTimeout(() => replyTo(clean), 320);
   };
 
   return (
@@ -118,6 +135,7 @@ export default function FloatingSupport() {
           >
             <input
               type="text"
+              aria-label="Message Pistara Concierge"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about nuts, hampers, orders..."
@@ -148,6 +166,7 @@ export default function FloatingSupport() {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
           aria-label="Open 24x7 AI Support"
           className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-full bg-light-primary text-light-on-primary shadow-lg hover:bg-light-primary-container transition-colors duration-state-change"
         >

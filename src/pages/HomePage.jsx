@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import ProductCard from '../components/ProductCard';
 import Icon from '../components/Icon';
+import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import {
   HERO_SLIDES,
@@ -21,10 +22,10 @@ const SUB_FREQUENCIES = [
 ];
 
 const PACKAGING_STYLES = [
-  { id: 'teak', label: 'Teakwood Box', fullName: 'Teakwood Keepsake' },
-  { id: 'forest', label: 'Forest Rigid', fullName: 'Forest Green Rigid' },
-  { id: 'kraft', label: 'Eco-Kraft', fullName: 'Eco-Kraft Heritage' },
-  { id: 'gold', label: 'Festive Gold', fullName: 'Festive Gold Tin' },
+  { id: 'teak', label: 'Teakwood Box', fullName: 'Teakwood Keepsake', trayClass: 'box-grain-teak', textClass: 'text-light-secondary-container' },
+  { id: 'forest', label: 'Forest Rigid', fullName: 'Forest Green Rigid', trayClass: 'box-grain-forest', textClass: 'text-light-on-primary' },
+  { id: 'kraft', label: 'Eco-Kraft', fullName: 'Eco-Kraft Heritage', trayClass: 'box-grain-kraft', textClass: 'text-light-tertiary' },
+  { id: 'gold', label: 'Festive Gold', fullName: 'Festive Gold Tin', trayClass: 'box-grain-gold', textClass: 'text-light-tertiary' },
 ];
 
 export default function HomePage() {
@@ -36,6 +37,7 @@ export default function HomePage() {
     reviews,
     setReviewModalProduct,
     addSubscriptionPlan,
+    showToast,
   } = useStore();
 
   // --- Hero Slider ---
@@ -74,35 +76,123 @@ export default function HomePage() {
   const [pkgStyle, setPkgStyle] = useState(PACKAGING_STYLES[0]);
   const [giftNote, setGiftNote] = useState('');
   const [nextSlot, setNextSlot] = useState(0);
+  const [slotPopMap, setSlotPopMap] = useState({});
   const [slots, setSlots] = useState([
     BOX_BUILDER_ITEMS[0],
     BOX_BUILDER_ITEMS[1],
     BOX_BUILDER_ITEMS[2],
     BOX_BUILDER_ITEMS[3],
-    BOX_BUILDER_ITEMS[4],
-    BOX_BUILDER_ITEMS[5],
-    BOX_BUILDER_ITEMS[6],
-    BOX_BUILDER_ITEMS[7],
+    null,
+    null,
+    null,
+    null,
   ]);
 
   const activeSlots = slots.slice(0, compartments);
-  const boxItemsTotal = activeSlots.reduce((sum, s) => sum + s.price250, 0);
+  const filledSlots = activeSlots.filter(Boolean);
+  const homeFilledCount = filledSlots.length;
+  const homeIsFull = homeFilledCount === compartments;
+  const homeWeightKg = ((homeFilledCount * 250) / 1000).toFixed(homeFilledCount % 4 === 0 ? 0 : 2);
+  const homeProteinG = Math.round(filledSlots.reduce((sum, s) => sum + (s.proteinPer100g || 0) * 2.5, 0));
+  const boxItemsTotal = filledSlots.reduce((sum, s) => sum + s.price250, 0);
   const boxTotal = boxItemsTotal + boxBasePrice;
+  const homeSlotCounts = useMemo(() => {
+    const counts = {};
+    for (const s of activeSlots) {
+      if (s) counts[s.id] = (counts[s.id] || 0) + 1;
+    }
+    return counts;
+  }, [activeSlots]);
 
-  const handlePickNut = (item) => {
-    const targetIdx = nextSlot % compartments;
-    setSlots((prev) => prev.map((s, idx) => (idx === targetIdx ? item : s)));
-    setNextSlot((n) => (n + 1) % compartments);
+  const handleAddNutToBox = (item) => {
+    const emptyIdx = activeSlots.findIndex((s) => !s);
+    if (emptyIdx !== -1) {
+      const nextSlots = [...slots];
+      nextSlots[emptyIdx] = item;
+      setSlots(nextSlots);
+      setSlotPopMap((prev) => ({ ...prev, [emptyIdx]: Date.now() }));
+      const nextEmpty = nextSlots.slice(0, compartments).findIndex((s) => !s);
+      setNextSlot(nextEmpty >= 0 ? nextEmpty : emptyIdx);
+      return;
+    }
+
+    // Box is currently full: auto-expand to next available size (4 -> 6 -> 8)
+    const sizeOrder = [
+      { count: 4, base: 250 },
+      { count: 6, base: 350 },
+      { count: 8, base: 450 },
+    ];
+    const nextSize = sizeOrder.find((s) => s.count > compartments);
+    if (nextSize) {
+      const targetIdx = compartments;
+      const nextSlots = [...slots];
+      nextSlots[targetIdx] = item;
+      setCompartments(nextSize.count);
+      setBoxBasePrice(nextSize.base);
+      setSlots(nextSlots);
+      setSlotPopMap((prev) => ({ ...prev, [targetIdx]: Date.now() }));
+      const nextEmpty = nextSlots.slice(0, nextSize.count).findIndex((s) => !s);
+      setNextSlot(nextEmpty >= 0 ? nextEmpty : targetIdx);
+      showToast(`Expanded to ${nextSize.count} compartments and added ${item.short}`);
+      return;
+    }
+
+    showToast(`Max box size (8/8) is full. Remove one with − to add ${item.short}.`, 'warning');
+  };
+
+  const handleRemoveNutFromBox = (itemId) => {
+    let removeIdx = -1;
+    for (let i = compartments - 1; i >= 0; i--) {
+      if (slots[i]?.id === itemId) {
+        removeIdx = i;
+        break;
+      }
+    }
+    if (removeIdx === -1) return;
+    const nextSlots = [...slots];
+    nextSlots[removeIdx] = null;
+    setSlots(nextSlots);
+    setNextSlot(removeIdx);
+  };
+
+  const handleClearHomeSlot = (idx, e) => {
+    if (e) e.stopPropagation();
+    setSlots((prev) => prev.map((s, i) => (i === idx ? null : s)));
+    setNextSlot(idx);
+  };
+
+  const handleClearAllHomeSlots = () => {
+    setSlots((prev) => prev.map((s, idx) => (idx < compartments ? null : s)));
+    setNextSlot(0);
+    showToast('All compartments cleared — use + to add harvests');
+  };
+
+  const handleSurpriseBox = () => {
+    const pool = [...BOX_BUILDER_ITEMS];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const stamp = Date.now();
+    setSlots((prev) => prev.map((_, idx) => pool[idx % pool.length]));
+    setSlotPopMap(Object.fromEntries(Array.from({ length: compartments }, (_, i) => [i, stamp + i])));
   };
 
   const handleAddCustomBox = () => {
+    if (!homeIsFull) {
+      const firstEmpty = activeSlots.findIndex((s) => !s);
+      if (firstEmpty >= 0) setNextSlot(firstEmpty);
+      showToast(`Please fill ${compartments - homeFilledCount} more compartment(s) using +`, 'warning');
+      return;
+    }
     addToCart(
       {
-        key: `custom-${compartments}-${pkgStyle.id}-${activeSlots.map((s) => s.short).join('-')}`,
+        key: `custom-${compartments}-${pkgStyle.id}-${filledSlots.map((s) => s.short).join('-')}`,
         name: `Custom ${compartments}-Slot ${pkgStyle.fullName}`,
+        weight: `${(compartments * 250) / 1000}kg`,
         price: boxTotal,
-        image: '/images/hero-build-box.png',
-        meta: giftNote ? `Note: "${giftNote}"` : activeSlots.map((s) => s.short).join(', '),
+        image: '/images/hero-build-box.webp',
+        meta: giftNote ? `Note: "${giftNote}"` : filledSlots.map((s) => s.short).join(', '),
       },
       1,
       true
@@ -114,6 +204,12 @@ export default function HomePage() {
 
   return (
     <StoreLayout>
+      <SEOHead
+        title="Pistara — Premium Indian Dry Fruits & Healthy Snacking"
+        description="Buy premium Indian dry fruits online at Pistara. Single-origin Kashmiri Mamra almonds, W180 Goan cashews, saffron pistachios, Medjool dates, healthy snacks & luxury dry fruit gift boxes."
+        path="/"
+        image="/images/hero-brass-bowls.webp"
+      />
       {/* C. HERO SECTION — 5-SLIDE ANIMATED SLIDER */}
       <section
         aria-label="Promotional Highlights"
@@ -130,17 +226,10 @@ export default function HomePage() {
                   {activeSlide.badge}
                 </span>
 
-                {slideIdx === 0 ? (
-                  <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
-                    {activeSlide.titleStart}
-                    <em className={`italic ${activeSlide.titleEmClass}`}>{activeSlide.titleEm}</em>
-                  </h1>
-                ) : (
-                  <h2 className="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
-                    {activeSlide.titleStart}
-                    <em className={`italic ${activeSlide.titleEmClass}`}>{activeSlide.titleEm}</em>
-                  </h2>
-                )}
+                <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
+                  {activeSlide.titleStart}
+                  <em className={`italic ${activeSlide.titleEmClass}`}>{activeSlide.titleEm}</em>
+                </h1>
 
                 <p className="text-body-lg text-light-on-surface-variant max-w-prose">
                   {activeSlide.description}
@@ -172,9 +261,12 @@ export default function HomePage() {
               <div className="lg:col-span-7 relative">
                 <div className="rounded-lg overflow-hidden border border-light-outline-variant shadow-md aspect-[16/9] bg-light-surface-container">
                   <img
-                    key={activeSlide.image}
                     src={activeSlide.image}
                     alt={activeSlide.alt}
+                    width={1280}
+                    height={714}
+                    loading="eager"
+                    decoding={slideIdx === 0 ? 'sync' : 'async'}
                     className="w-full h-full object-cover transition-opacity duration-300"
                   />
                 </div>
@@ -190,14 +282,13 @@ export default function HomePage() {
 
           {/* Slider Controls */}
           <div className="px-4 lg:px-8 pb-6 flex items-center justify-between">
-            <div className="flex items-center gap-2" role="tablist" aria-label="Slide pagination">
+            <div className="flex items-center gap-2" role="group" aria-label="Choose hero slide">
               {HERO_SLIDES.map((s, i) => (
                 <button
                   key={s.id}
                   type="button"
-                  role="tab"
-                  aria-selected={i === slideIdx}
-                  aria-label={`Slide ${i + 1}`}
+                  aria-current={i === slideIdx ? 'true' : undefined}
+                  aria-label={`Slide ${i + 1} of ${HERO_SLIDES.length}`}
                   onClick={() => setSlideIdx(i)}
                   className={`h-2 rounded-full transition-all duration-state-change ${
                     i === slideIdx
@@ -260,6 +351,10 @@ export default function HomePage() {
                 <img
                   src={cat.image}
                   alt={cat.name}
+                  width={800}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
                 />
               </div>
@@ -298,8 +393,12 @@ export default function HomePage() {
             </div>
             <div className="h-48 sm:h-auto overflow-hidden">
               <img
-                src="/images/hamper-royal.png"
+                src="/images/hamper-royal.webp"
                 alt="Premium Dry Fruit Gift Hampers"
+                width={960}
+                height={717}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
               />
             </div>
@@ -334,6 +433,7 @@ export default function HomePage() {
                   <button
                     key={f.id}
                     type="button"
+                    aria-pressed={homeFilter === f.id}
                     onClick={() => setHomeFilter(f.id)}
                     className={`px-3.5 py-1.5 rounded-full text-label-md transition-colors duration-state-change ${
                       homeFilter === f.id
@@ -373,9 +473,9 @@ export default function HomePage() {
           <div className="flex items-center gap-3">
             <Icon name="sell" className="text-headline-md text-gold-accent shrink-0" />
             <div>
-              <h3 className="font-headline text-headline-sm text-light-on-primary">
+              <h2 className="font-headline text-headline-sm text-light-on-primary">
                 Grand Opening &amp; Festive Savings
-              </h3>
+              </h2>
               <p className="text-body-sm text-light-on-primary-container">
                 Buy 2 Get 1 Free on Roasted Trail Mixes · Free Shipping ₹999+ · Stackable Bank Offers
               </p>
@@ -465,7 +565,7 @@ export default function HomePage() {
       </section>
 
       {/* H. BUILD YOUR OWN DRY FRUIT BOX (Inline Preview) */}
-      <section id="box-builder" className="py-12 lg:py-section px-4 lg:px-8 max-w-[1280px] mx-auto">
+      <section id="box-builder" className="py-12 lg:py-section px-4 lg:px-8 max-w-[1360px] mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <span className="text-label-sm text-light-secondary uppercase tracking-widest">
@@ -500,6 +600,7 @@ export default function HomePage() {
                   <button
                     key={opt.count}
                     type="button"
+                    aria-pressed={compartments === opt.count}
                     onClick={() => {
                       setCompartments(opt.count);
                       setBoxBasePrice(opt.base);
@@ -531,6 +632,7 @@ export default function HomePage() {
                   <button
                     key={style.id}
                     type="button"
+                    aria-pressed={pkgStyle.id === style.id}
                     onClick={() => setPkgStyle(style)}
                     className={`px-3 py-2.5 rounded text-label-md transition-colors ${
                       pkgStyle.id === style.id
@@ -546,32 +648,100 @@ export default function HomePage() {
 
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h3 className="text-title-md text-light-on-surface">
-                  3. Pick Dry Fruits for Your Compartments
-                </h3>
-                <span className="text-body-sm text-light-secondary font-medium">
-                  Next: Slot {(nextSlot % compartments) + 1}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {BOX_BUILDER_ITEMS.map((item) => (
+                <div>
+                  <h3 className="text-title-md text-light-on-surface">
+                    3. Pick Dry Fruits for Your Compartments
+                  </h3>
+                  <p className="text-body-sm text-light-on-surface-variant tabular-nums">
+                    <strong className={homeIsFull ? 'text-success' : 'text-light-primary'}>
+                      {homeFilledCount}/{compartments}
+                    </strong>{' '}
+                    compartments filled · 250g each
+                    {homeFilledCount > 0 && ` · ~${homeProteinG}g protein`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => handlePickNut(item)}
-                    className="flex items-center gap-2 p-2 rounded border border-light-outline-variant hover:border-light-primary bg-light-surface-container-low text-left transition-colors"
+                    onClick={handleClearAllHomeSlots}
+                    className="text-label-sm text-light-on-surface-variant hover:text-light-error transition-colors"
                   >
-                    <img src={item.image} alt="" className="w-9 h-9 rounded object-cover shrink-0" />
-                    <div className="min-w-0">
-                      <span className="block text-label-md text-light-on-surface truncate">
-                        {item.short}
-                      </span>
-                      <span className="block text-body-sm text-light-primary tabular-nums">
-                        ₹{item.price250}/250g
-                      </span>
-                    </div>
+                    Clear all
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={handleSurpriseBox}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-light-secondary text-light-secondary bg-light-secondary-container/40 hover:bg-light-secondary-container text-label-sm font-semibold transition-colors"
+                  >
+                    <Icon name="casino" className="text-body-sm" />
+                    <span>Surprise Me</span>
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {BOX_BUILDER_ITEMS.map((item) => {
+                  const count = homeSlotCounts[item.id] || 0;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-lg border p-3.5 flex flex-col justify-between gap-3 transition-all bg-light-surface-container-low hover:shadow-sm ${
+                        count > 0
+                          ? 'border-light-primary ring-1 ring-light-primary/20 bg-light-surface-container-lowest'
+                          : 'border-light-outline-variant hover:border-light-primary'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <img src={item.image} alt={item.name} width={80} height={80} loading="lazy" decoding="async" className="w-20 h-20 rounded-md object-cover shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <span className="block text-title-sm font-semibold text-light-on-surface leading-snug">
+                            {item.name}
+                          </span>
+                          <span className="block text-body-sm text-light-on-surface-variant">
+                            {item.origin}
+                          </span>
+                          <span className="block text-title-sm text-light-primary font-semibold tabular-nums mt-0.5">
+                            ₹{item.price250} <span className="text-body-sm font-normal text-light-on-surface-variant">/ 250g</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-light-outline-variant/60">
+                        <span className="text-body-sm text-light-on-surface-variant tabular-nums">
+                          {count > 0 ? `${count * 250}g selected` : `${item.proteinPer100g}g protein/100g`}
+                        </span>
+                        <div
+                          className="inline-flex items-center border border-light-outline-variant rounded-md bg-light-surface-container-lowest overflow-hidden shrink-0"
+                          role="group"
+                          aria-label={`${item.name} compartment count`}
+                        >
+                          <button
+                            type="button"
+                            disabled={count === 0}
+                            aria-label={`Remove ${item.name} from box`}
+                            onClick={() => handleRemoveNutFromBox(item.id)}
+                            className="w-10 h-10 flex items-center justify-center text-title-lg font-semibold hover:bg-light-surface-container active:bg-light-surface-container-high disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                          >
+                            −
+                          </button>
+                          <span
+                            className="w-9 text-center text-title-sm font-semibold tabular-nums text-light-primary"
+                            aria-live="polite"
+                          >
+                            {count}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Add ${item.name} to box`}
+                            onClick={() => handleAddNutToBox(item)}
+                            className="w-10 h-10 flex items-center justify-center text-title-lg font-semibold bg-light-primary text-light-on-primary hover:bg-light-primary-container active:scale-95 transition-all"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -601,30 +771,73 @@ export default function HomePage() {
               <Icon name="inventory_2" className="text-headline-md text-light-secondary shrink-0" />
             </div>
 
-            <div className="bg-light-tertiary-container p-4 rounded-md border-2 border-gold-accent/60 grid grid-cols-2 gap-3">
-              {activeSlots.map((slot, idx) => {
-                const isNext = idx === nextSlot % compartments;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setNextSlot(idx)}
-                    className={`bg-light-surface-container-lowest rounded p-2.5 flex items-center gap-2.5 text-left border transition-all ${
-                      isNext
-                        ? 'border-gold-accent ring-1 ring-gold-accent'
-                        : 'border-light-outline-variant hover:border-light-primary'
-                    }`}
-                  >
-                    <img src={slot.image} alt="" className="w-10 h-10 rounded object-cover shrink-0" />
-                    <div className="min-w-0">
-                      <span className="block text-label-sm text-light-secondary">Slot {idx + 1}</span>
-                      <span className="block text-label-md text-light-on-surface truncate">
-                        {slot.name}
-                      </span>
+            <div className={`relative p-5 sm:p-6 rounded-xl border-2 border-gold-accent/70 shadow-inner transition-all duration-300 ${pkgStyle.trayClass}`}>
+              <span aria-hidden="true" className="absolute top-1.5 left-1.5 w-3 h-3 border-t-2 border-l-2 border-gold-accent/80 rounded-tl-sm" />
+              <span aria-hidden="true" className="absolute top-1.5 right-1.5 w-3 h-3 border-t-2 border-r-2 border-gold-accent/80 rounded-tr-sm" />
+              <span aria-hidden="true" className="absolute bottom-1.5 left-1.5 w-3 h-3 border-b-2 border-l-2 border-gold-accent/80 rounded-bl-sm" />
+              <span aria-hidden="true" className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b-2 border-r-2 border-gold-accent/80 rounded-br-sm" />
+              <div className="flex items-center justify-between mb-3 px-0.5">
+                <span className={`font-headline text-title-lg tracking-wide ${pkgStyle.textClass}`}>
+                  Pistara · {pkgStyle.label}
+                </span>
+                <span className={`text-label-sm tabular-nums ${pkgStyle.textClass} opacity-90`}>
+                  {homeFilledCount}/{compartments} Filled · {homeWeightKg}kg
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {activeSlots.map((slot, idx) => {
+                  const isNext = idx === nextSlot % compartments;
+                  if (!slot) {
+                    return (
+                      <div
+                        key={`empty-${idx}`}
+                        className={`h-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center gap-1 transition-colors ${
+                          pkgStyle.id === 'kraft' || pkgStyle.id === 'gold'
+                            ? 'border-light-tertiary/45 bg-white/35 text-light-tertiary'
+                            : 'border-gold-accent/55 bg-black/20 text-light-secondary-container'
+                        } ${isNext ? 'ring-1 ring-gold-accent' : ''}`}
+                      >
+                        <Icon name="add_circle" className="text-title-lg opacity-85" />
+                        <span className="text-label-sm font-medium">Slot {idx + 1} · Empty</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      key={`${idx}-${slotPopMap[idx] || 0}`}
+                      className={`relative h-32 rounded-lg overflow-hidden text-left border-2 transition-all animate-slot-pop ${
+                        isNext
+                          ? 'border-gold-accent ring-1 ring-gold-accent shadow-md'
+                          : 'border-white/60 hover:border-gold-accent'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={isNext}
+                        aria-label={`Select slot ${idx + 1}: ${slot.name}`}
+                        onClick={() => setNextSlot(idx)}
+                        className="w-full h-full block text-left"
+                      >
+                        <img src={slot.image} alt="" width={400} height={300} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2.5 py-2 pt-5">
+                          <span className="block text-[11px] text-gold-accent font-medium leading-none">Slot {idx + 1} · 250g</span>
+                          <span className="block text-label-md font-semibold text-white truncate mt-0.5">
+                            {slot.short}
+                          </span>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${slot.name} from slot ${idx + 1}`}
+                        onClick={(e) => handleClearHomeSlot(idx, e)}
+                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white hover:bg-light-error flex items-center justify-center shadow transition-colors"
+                      >
+                        <Icon name="close" className="text-[14px]" />
+                      </button>
                     </div>
-                  </button>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
 
             <div className="bg-light-surface-container-lowest rounded p-4 border border-light-outline-variant flex flex-col gap-2">
@@ -648,7 +861,11 @@ export default function HomePage() {
               className="w-full inline-flex items-center justify-center gap-2 bg-light-primary text-light-on-primary py-3.5 px-6 rounded font-body text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
             >
               <Icon name="shopping_bag" className="text-title-md" />
-              <span>Add Customised Box to Cart</span>
+              <span>
+                {homeIsFull
+                  ? `Add Customised Box to Cart · ${formatINR(boxTotal)}`
+                  : `Fill ${compartments - homeFilledCount} More Compartment${compartments - homeFilledCount === 1 ? '' : 's'}`}
+              </span>
             </button>
           </div>
         </div>
@@ -689,7 +906,7 @@ export default function HomePage() {
               >
                 <div>
                   <div className="aspect-[4/3] overflow-hidden bg-light-surface-container">
-                    <img src={h.image} alt={h.name} className="w-full h-full object-cover hover:scale-105 transition-transform duration-surface-enter" />
+                    <img src={h.image} alt={h.name} width={960} height={717} loading="lazy" decoding="async" className="w-full h-full object-cover hover:scale-105 transition-transform duration-surface-enter" />
                   </div>
                   <div className="p-5 flex flex-col gap-2">
                     <span className="text-label-sm text-light-secondary uppercase">{h.tag}</span>
@@ -765,7 +982,7 @@ export default function HomePage() {
                 <p className="text-body-md text-light-on-surface">“{rev.text}”</p>
               </div>
               <div className="flex items-center gap-3 pt-3 border-t border-light-outline-variant">
-                <img src={rev.productImage} alt="" className="w-10 h-10 rounded object-cover shrink-0" />
+                <img src={rev.productImage} alt="" width={40} height={40} loading="lazy" decoding="async" className="w-10 h-10 rounded object-cover shrink-0" />
                 <div className="min-w-0">
                   <p className="text-title-sm text-light-on-surface truncate">
                     {rev.author} · {rev.city}
@@ -800,6 +1017,7 @@ export default function HomePage() {
                 <button
                   key={opt.label}
                   type="button"
+                  aria-pressed={subFreq === opt.label}
                   onClick={() => setSubFreq(opt.label)}
                   className={`px-4 py-2 rounded-full text-label-md transition-colors ${
                     subFreq === opt.label
@@ -839,7 +1057,7 @@ export default function HomePage() {
                       key: 'repeat-wellness-pack',
                       name: 'Daily Family Wellness Pack (Repeat)',
                       price: 1499,
-                      image: '/images/hero-brass-bowls.png',
+                      image: '/images/hero-brass-bowls.webp',
                     },
                     1,
                     true

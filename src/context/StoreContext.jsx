@@ -19,7 +19,7 @@ const DEFAULT_CART = [
     weight: '250g',
     price: 649,
     qty: 1,
-    image: '/images/almonds.png',
+    image: '/images/almonds.webp',
   },
   {
     key: 'kaju-250g',
@@ -28,14 +28,30 @@ const DEFAULT_CART = [
     weight: '250g',
     price: 599,
     qty: 1,
-    image: '/images/cashews.png',
+    image: '/images/cashews.webp',
   },
 ];
+
+function normalizeImagePaths(data) {
+  if (!data) return data;
+  if (typeof data === 'string') {
+    return data.replace(/\/images\/([a-zA-Z0-9_-]+)\.(png|jpg)/g, '/images/$1.webp');
+  }
+  if (Array.isArray(data)) return data.map(normalizeImagePaths);
+  if (typeof data === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(data)) {
+      out[k] = normalizeImagePaths(v);
+    }
+    return out;
+  }
+  return data;
+}
 
 function readStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
+    return raw ? normalizeImagePaths(JSON.parse(raw)) : fallback;
   } catch {
     return fallback;
   }
@@ -65,40 +81,62 @@ export function StoreProvider({ children }) {
   const [reviewModalProduct, setReviewModalProduct] = useState(null); // null or { open: true, product }
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
+  const didMountRef = useRef(false);
 
   useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_cart', JSON.stringify(cart)); } catch {}
   }, [cart]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_wishlist', JSON.stringify(wishlist)); } catch {}
   }, [wishlist]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_coupon', JSON.stringify(appliedCoupon)); } catch {}
   }, [appliedCoupon]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_orders', JSON.stringify(orders)); } catch {}
   }, [orders]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_reviews', JSON.stringify(reviews)); } catch {}
   }, [reviews]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_coupons', JSON.stringify(coupons)); } catch {}
   }, [coupons]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_inventory', JSON.stringify(inventory)); } catch {}
   }, [inventory]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_addresses', JSON.stringify(addresses)); } catch {}
   }, [addresses]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_subs', JSON.stringify(subscriptions)); } catch {}
   }, [subscriptions]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_recent_searches', JSON.stringify(recentSearches)); } catch {}
   }, [recentSearches]);
   useEffect(() => {
+    if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_recently_viewed', JSON.stringify(recentlyViewed)); } catch {}
   }, [recentlyViewed]);
+
+  useEffect(() => {
+    didMountRef.current = true;
+  }, []);
 
   const showToast = useCallback((message, variant = 'success') => {
     setToast({ message, variant, id: Date.now() });
@@ -288,7 +326,7 @@ export function StoreProvider({ children }) {
         rating: Number(rating) || 5,
         text,
         productLabel: productLabel || 'Kashmiri Mamra Almonds',
-        productImage: productImage || '/images/almonds.png',
+        productImage: productImage || '/images/almonds.webp',
         verified: true,
         date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       };
@@ -337,7 +375,7 @@ export function StoreProvider({ children }) {
         nextDispatch: '15 Jan 2027',
         price,
         saved: 1499 - price,
-        image: '/images/hero-brass-bowls.png',
+        image: '/images/hero-brass-bowls.webp',
         status: 'active',
       };
       setSubscriptions((prev) => [newSub, ...prev]);
@@ -441,53 +479,98 @@ export function StoreProvider({ children }) {
     [wishlist]
   );
 
-  const value = {
-    cart,
-    cartSummary,
-    addToCart,
-    updateCartQty,
-    removeFromCart,
-    clearCart,
-    wishlist,
-    wishlistProducts,
-    toggleWishlist,
-    appliedCoupon,
-    applyCouponCode,
-    removeCoupon,
-    copyCoupon,
-    coupons,
-    toggleCouponActive,
-    createCoupon,
-    orders,
-    placeOrder,
-    updateOrderStatus,
-    reviews,
-    addReview,
-    inventory,
-    adjustInventory,
-    addresses,
-    addAddress,
-    setDefaultAddress,
-    deleteAddress,
-    subscriptions,
-    toggleSubscriptionStatus,
-    skipNextSubscription,
-    addSubscriptionPlan,
-    recentSearches,
-    addRecentSearch,
-    recentlyViewed,
-    markRecentlyViewed,
-    isCartOpen,
-    setIsCartOpen,
-    isWishlistOpen,
-    setIsWishlistOpen,
-    quickView,
-    setQuickView,
-    reviewModalProduct,
-    setReviewModalProduct,
-    toast,
-    showToast,
-  };
+  const value = useMemo(
+    () => ({
+      cart,
+      cartSummary,
+      addToCart,
+      updateCartQty,
+      removeFromCart,
+      clearCart,
+      wishlist,
+      wishlistProducts,
+      toggleWishlist,
+      appliedCoupon,
+      applyCouponCode,
+      removeCoupon,
+      copyCoupon,
+      coupons,
+      toggleCouponActive,
+      createCoupon,
+      orders,
+      placeOrder,
+      updateOrderStatus,
+      reviews,
+      addReview,
+      inventory,
+      adjustInventory,
+      addresses,
+      addAddress,
+      setDefaultAddress,
+      deleteAddress,
+      subscriptions,
+      toggleSubscriptionStatus,
+      skipNextSubscription,
+      addSubscriptionPlan,
+      recentSearches,
+      addRecentSearch,
+      recentlyViewed,
+      markRecentlyViewed,
+      isCartOpen,
+      setIsCartOpen,
+      isWishlistOpen,
+      setIsWishlistOpen,
+      quickView,
+      setQuickView,
+      reviewModalProduct,
+      setReviewModalProduct,
+      toast,
+      showToast,
+    }),
+    [
+      cart,
+      cartSummary,
+      addToCart,
+      updateCartQty,
+      removeFromCart,
+      clearCart,
+      wishlist,
+      wishlistProducts,
+      toggleWishlist,
+      appliedCoupon,
+      applyCouponCode,
+      removeCoupon,
+      copyCoupon,
+      coupons,
+      toggleCouponActive,
+      createCoupon,
+      orders,
+      placeOrder,
+      updateOrderStatus,
+      reviews,
+      addReview,
+      inventory,
+      adjustInventory,
+      addresses,
+      addAddress,
+      setDefaultAddress,
+      deleteAddress,
+      subscriptions,
+      toggleSubscriptionStatus,
+      skipNextSubscription,
+      addSubscriptionPlan,
+      recentSearches,
+      addRecentSearch,
+      recentlyViewed,
+      markRecentlyViewed,
+      isCartOpen,
+      isWishlistOpen,
+      quickView,
+      reviewModalProduct,
+      toast,
+      showToast,
+    ]
+  );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

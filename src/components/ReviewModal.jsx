@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '../context/StoreContext';
 import { PRODUCTS } from '../data/catalog';
 import Icon from './Icon';
@@ -10,6 +10,7 @@ export default function ReviewModal() {
   const [rating, setRating] = useState(5);
   const [productId, setProductId] = useState('mamra');
   const [text, setText] = useState('');
+  const closeBtnRef = useRef(null);
 
   useEffect(() => {
     if (reviewModalProduct) {
@@ -18,6 +19,23 @@ export default function ReviewModal() {
       setText('');
     }
   }, [reviewModalProduct]);
+
+  useEffect(() => {
+    if (!reviewModalProduct) return;
+    const prevFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setReviewModalProduct(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+    };
+  }, [reviewModalProduct, setReviewModalProduct]);
 
   if (!reviewModalProduct) return null;
 
@@ -52,6 +70,7 @@ export default function ReviewModal() {
     >
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg max-w-lg w-full p-6 shadow-2xl relative">
         <button
+          ref={closeBtnRef}
           type="button"
           onClick={() => setReviewModalProduct(null)}
           aria-label="Close review modal"
@@ -114,6 +133,7 @@ export default function ReviewModal() {
                   type="button"
                   onClick={() => setRating(star)}
                   aria-label={`Rate ${star} stars`}
+                  aria-pressed={star === rating}
                   className={`p-1 ${star <= rating ? 'text-gold-accent' : 'text-light-outline-variant'}`}
                 >
                   <Icon name="star" filled={star <= rating} className="text-headline-sm" />

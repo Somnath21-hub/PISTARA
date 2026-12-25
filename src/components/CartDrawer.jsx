@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
@@ -18,13 +18,23 @@ export default function CartDrawer() {
   } = useStore();
   const [couponInput, setCouponInput] = useState('');
   const navigate = useNavigate();
+  const closeBtnRef = useRef(null);
 
   useEffect(() => {
+    if (!isCartOpen) return;
+    const prevFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && isCartOpen) setIsCartOpen(false);
+      if (e.key === 'Escape') setIsCartOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+    };
   }, [isCartOpen, setIsCartOpen]);
 
   if (!isCartOpen) return null;
@@ -64,6 +74,7 @@ export default function CartDrawer() {
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={() => setIsCartOpen(false)}
             aria-label="Close cart"
@@ -138,6 +149,10 @@ export default function CartDrawer() {
                 <img
                   src={item.image}
                   alt={item.name}
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
                   className="w-16 h-16 rounded object-cover shrink-0 bg-light-surface-container-low"
                 />
                 <div className="flex-1 min-w-0">
@@ -192,6 +207,7 @@ export default function CartDrawer() {
             <form onSubmit={handleApplyCoupon} className="flex gap-2">
               <input
                 type="text"
+                aria-label="Coupon code"
                 value={couponInput}
                 onChange={(e) => setCouponInput(e.target.value)}
                 placeholder="Coupon (e.g. PISTARA30, FIRST150)"

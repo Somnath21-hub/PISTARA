@@ -6,7 +6,7 @@ import Icon from './Icon';
 
 const WEIGHTS = ['100g', '250g', '500g', '1kg'];
 
-export default function ProductCard({ product, layout = 'grid' }) {
+export default React.memo(function ProductCard({ product, layout = 'grid' }) {
   const { addToCart, wishlist, toggleWishlist, setQuickView } = useStore();
   const [selectedWeight, setSelectedWeight] = useState('250g');
 
@@ -35,6 +35,10 @@ export default function ProductCard({ product, layout = 'grid' }) {
           <img
             src={product.image}
             alt={product.name}
+            width={800}
+            height={800}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover hover:scale-105 transition-transform duration-surface-enter"
           />
           <button
@@ -43,7 +47,8 @@ export default function ProductCard({ product, layout = 'grid' }) {
               e.preventDefault();
               toggleWishlist(product.id);
             }}
-            aria-label={isWish ? 'Remove from wishlist' : 'Add to wishlist'}
+            aria-label={isWish ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+            aria-pressed={isWish}
             className={`absolute top-2 right-2 w-8 h-8 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant flex items-center justify-center ${
               isWish ? 'text-light-error' : 'text-light-on-surface-variant'
             }`}
@@ -74,6 +79,7 @@ export default function ProductCard({ product, layout = 'grid' }) {
               <button
                 key={sz}
                 type="button"
+                aria-pressed={selectedWeight === sz}
                 onClick={() => setSelectedWeight(sz)}
                 className={`px-2.5 py-1 rounded text-label-sm border transition-colors duration-state-change ${
                   selectedWeight === sz
@@ -121,6 +127,10 @@ export default function ProductCard({ product, layout = 'grid' }) {
             <img
               src={product.image}
               alt={product.name}
+              width={800}
+              height={800}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter"
             />
           </Link>
@@ -130,7 +140,8 @@ export default function ProductCard({ product, layout = 'grid' }) {
           <button
             type="button"
             onClick={() => toggleWishlist(product.id)}
-            aria-label={isWish ? 'Remove from wishlist' : 'Toggle wishlist'}
+            aria-label={isWish ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+            aria-pressed={isWish}
             className={`absolute top-3 right-3 w-8 h-8 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant flex items-center justify-center hover:scale-105 transition-transform ${
               isWish ? 'text-light-error' : 'text-light-on-surface-variant'
             }`}
@@ -166,6 +177,7 @@ export default function ProductCard({ product, layout = 'grid' }) {
               <button
                 key={sz}
                 type="button"
+                aria-pressed={selectedWeight === sz}
                 onClick={() => setSelectedWeight(sz)}
                 className={`px-2 py-1 rounded text-label-sm border transition-colors duration-state-change ${
                   selectedWeight === sz
@@ -198,4 +210,4 @@ export default function ProductCard({ product, layout = 'grid' }) {
       </div>
     </article>
   );
-}
+});

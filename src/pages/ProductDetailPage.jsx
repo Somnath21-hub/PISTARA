@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import Icon from '../components/Icon';
+import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import { PRODUCTS, formatINR } from '../data/catalog';
 
@@ -21,11 +22,11 @@ export default function ProductDetailPage() {
   } = useStore();
 
   const product = useMemo(
-    () => PRODUCTS.find((p) => p.slug === slug) || PRODUCTS[0],
+    () => PRODUCTS.find((p) => p.slug === slug) || null,
     [slug]
   );
 
-  const [mainImg, setMainImg] = useState(product.gallery[0].src);
+  const [mainImg, setMainImg] = useState(product?.gallery[0].src || '');
   const [selectedWeight, setSelectedWeight] = useState('250g');
   const [qty, setQty] = useState(1);
   const [pincode, setPincode] = useState('');
@@ -33,30 +34,104 @@ export default function ProductDetailPage() {
   const [pinOk, setPinOk] = useState(true);
 
   useEffect(() => {
+    if (!product) return;
     setMainImg(product.gallery[0].src);
     setSelectedWeight('250g');
     setQty(1);
     markRecentlyViewed(product.id);
   }, [product, markRecentlyViewed]);
 
-  const [price, mrp] = product.prices[selectedWeight] || product.prices['250g'];
-  const discountPct = Math.round(((mrp - price) / mrp) * 100);
-  const isWish = wishlist.includes(product.id);
+  const productJsonLd = useMemo(() => {
+    if (!product) return null;
+    const allPrices = Object.values(product.prices).map(([p]) => p);
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Product',
+          name: product.fullTitle,
+          description: product.description,
+          image: `https://pistara.in${product.image}`,
+          sku: product.id,
+          brand: { '@type': 'Brand', name: 'Pistara' },
+          category: product.catalogCategory,
+          offers: {
+            '@type': 'AggregateOffer',
+            priceCurrency: 'INR',
+            lowPrice: Math.min(...allPrices),
+            highPrice: Math.max(...allPrices),
+            offerCount: allPrices.length,
+            availability: product.inStock
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+            url: `https://pistara.in/product/${product.slug}`,
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://pistara.in/' },
+            { '@type': 'ListItem', position: 2, name: 'Shop All', item: 'https://pistara.in/shop' },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: product.name,
+              item: `https://pistara.in/product/${product.slug}`,
+            },
+          ],
+        },
+      ],
+    };
+  }, [product]);
 
   // Pick 2 companion products for Frequently Bought Together
   const companions = useMemo(() => {
+    if (!product) return [];
     const others = PRODUCTS.filter((p) => p.id !== product.id);
     return [product, others[0], others[1]];
   }, [product]);
 
+  const productReviews = useMemo(() => {
+    if (!product) return [];
+    const matched = reviews.filter((r) => r.productId === product.id);
+    return matched.length >= 2 ? matched : [...matched, ...reviews.filter((r) => r.productId !== product.id)].slice(0, 4);
+  }, [reviews, product]);
+
+  if (!product) {
+    return (
+      <StoreLayout>
+        <SEOHead
+          title="Product Not Found — Pistara"
+          description="The requested dry fruit product could not be found."
+          path={`/product/${slug || ''}`}
+          robots="noindex, follow"
+        />
+        <div className="max-w-[720px] mx-auto px-4 py-20 text-center flex flex-col items-center gap-4">
+          <Icon name="search_off" className="text-display-md text-light-outline" />
+          <h1 className="font-headline text-headline-lg text-light-on-surface">
+            Harvest Not Found
+          </h1>
+          <p className="text-body-md text-light-on-surface-variant">
+            We couldn&apos;t find the product you&apos;re looking for. Explore our full collection of freshly packed dry fruits and snacks.
+          </p>
+          <Link
+            to="/shop"
+            className="mt-2 px-6 py-3 rounded bg-light-primary text-light-on-primary text-label-lg hover:bg-light-primary-container"
+          >
+            Browse All Dry Fruits
+          </Link>
+        </div>
+      </StoreLayout>
+    );
+  }
+
+  const [price, mrp] = product.prices[selectedWeight] || product.prices['250g'];
+  const discountPct = Math.round(((mrp - price) / mrp) * 100);
+  const isWish = wishlist.includes(product.id);
+
   const bundleRawTotal = companions.reduce((sum, p) => sum + p.prices['250g'][0], 0);
   const bundleDiscount = 148;
   const bundleTotal = Math.max(0, bundleRawTotal - bundleDiscount);
-
-  const productReviews = useMemo(() => {
-    const matched = reviews.filter((r) => r.productId === product.id);
-    return matched.length >= 2 ? matched : [...matched, ...reviews.filter((r) => r.productId !== product.id)].slice(0, 4);
-  }, [reviews, product.id]);
 
   const handleAdd = () => {
     addToCart(
@@ -114,6 +189,14 @@ export default function ProductDetailPage() {
 
   return (
     <StoreLayout extraBottomPad>
+      <SEOHead
+        title={`${product.name} — Buy Online | Pistara`}
+        description={product.description}
+        path={`/product/${product.slug}`}
+        image={product.image}
+        type="product"
+        jsonLd={productJsonLd}
+      />
       <div className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 py-8 flex flex-col gap-12">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="text-body-sm text-light-on-surface-variant flex flex-wrap items-center gap-1.5">
@@ -132,6 +215,10 @@ export default function ProductDetailPage() {
               <img
                 src={mainImg}
                 alt={product.name}
+                width={800}
+                height={800}
+                loading="eager"
+                decoding="sync"
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-surface-enter cursor-zoom-in"
               />
               <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm">
@@ -143,6 +230,8 @@ export default function ProductDetailPage() {
                 <button
                   key={`${g.src}-${idx}`}
                   type="button"
+                  aria-label={`View image: ${g.alt}`}
+                  aria-pressed={mainImg === g.src}
                   onClick={() => setMainImg(g.src)}
                   className={`aspect-square rounded overflow-hidden transition-colors ${
                     mainImg === g.src
@@ -150,7 +239,7 @@ export default function ProductDetailPage() {
                       : 'border border-light-outline-variant hover:border-light-primary'
                   }`}
                 >
-                  <img src={g.src} alt={g.alt} className="w-full h-full object-cover" />
+                  <img src={g.src} alt={g.alt} width={200} height={200} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -200,6 +289,7 @@ export default function ProductDetailPage() {
                   <button
                     key={w}
                     type="button"
+                    aria-pressed={selectedWeight === w}
                     onClick={() => setSelectedWeight(w)}
                     className={`py-2.5 rounded text-label-md transition-colors ${
                       selectedWeight === w
@@ -271,6 +361,8 @@ export default function ProductDetailPage() {
               <div className="flex items-center gap-2">
                 <input
                   type="text"
+                  inputMode="numeric"
+                  aria-label="Enter 6-digit PIN code"
                   maxLength={6}
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
@@ -340,7 +432,7 @@ export default function ProductDetailPage() {
                     to={`/product/${c.slug}`}
                     className="flex items-center gap-3 bg-light-surface-container-lowest p-3 rounded border border-light-outline-variant hover:border-light-primary"
                   >
-                    <img src={c.image} alt={c.name} className="w-14 h-14 rounded object-cover shrink-0" />
+                    <img src={c.image} alt={c.name} width={56} height={56} loading="lazy" decoding="async" className="w-14 h-14 rounded object-cover shrink-0" />
                     <div>
                       <p className="text-title-sm">{c.name}</p>
                       <p className="text-body-sm text-light-primary tabular-nums">
@@ -401,7 +493,7 @@ export default function ProductDetailPage() {
                     Verified Buyer
                   </span>
                 </div>
-                <div className="flex text-gold-accent">
+                <div className="flex text-gold-accent" aria-label={`${rev.rating} out of 5 stars`}>
                   {Array.from({ length: rev.rating }).map((_, i) => (
                     <Icon key={i} name="star" filled className="text-title-sm" />
                   ))}

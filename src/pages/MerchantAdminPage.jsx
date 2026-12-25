@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import BrandLogo from '../components/BrandLogo';
+import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
 
@@ -61,7 +62,13 @@ export default function MerchantAdminPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface overflow-x-clip">
+      <SEOHead
+        title="Merchant Console — Pistara"
+        description="Pistara operations, orders, inventory, and coupon management console."
+        path="/admin"
+        robots="noindex, nofollow"
+      />
       {/* Persistent Admin Sidebar */}
       <aside className="lg:w-64 bg-light-primary text-light-on-primary flex flex-col justify-between p-5 shrink-0">
         <div>
@@ -83,6 +90,7 @@ export default function MerchantAdminPage() {
               <button
                 key={item.id}
                 type="button"
+                aria-current={activeNav === item.id ? 'true' : undefined}
                 onClick={() => scrollToSection(item.id)}
                 className={`flex items-center gap-2.5 px-3 py-2.5 rounded text-label-md whitespace-nowrap transition-colors ${
                   activeNav === item.id
@@ -174,6 +182,7 @@ export default function MerchantAdminPage() {
                   <button
                     key={f}
                     type="button"
+                    aria-pressed={orderFilter === f}
                     onClick={() => setOrderFilter(f)}
                     className={`px-3 py-1.5 rounded text-label-md transition-colors ${
                       orderFilter === f
@@ -240,9 +249,9 @@ export default function MerchantAdminPage() {
                               : 'bg-warning text-on-warning'
                           }`}
                         >
-                          <option value="Packing" className="bg-white text-light-on-surface">Packing</option>
-                          <option value="Dispatched" className="bg-white text-light-on-surface">Dispatched</option>
-                          <option value="Delivered" className="bg-white text-light-on-surface">Delivered</option>
+                          <option value="Packing" className="bg-light-surface-container-lowest text-light-on-surface">Packing</option>
+                          <option value="Dispatched" className="bg-light-surface-container-lowest text-light-on-surface">Dispatched</option>
+                          <option value="Delivered" className="bg-light-surface-container-lowest text-light-on-surface">Delivered</option>
                         </select>
                       </td>
                     </tr>
@@ -333,28 +342,31 @@ export default function MerchantAdminPage() {
                     <input
                       type="text"
                       required
+                      aria-label="New coupon code"
                       value={newCouponCode}
                       onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
                       placeholder="CODE (e.g. SAVE250)"
-                      className="rounded border border-light-outline-variant px-2.5 py-1.5 text-body-sm bg-white"
+                      className="rounded border border-light-outline-variant px-2.5 py-1.5 text-body-sm bg-light-surface-container-lowest"
                     />
                     <input
                       type="number"
                       required
+                      aria-label="Discount amount in rupees"
                       min={10}
                       value={newCouponDiscount}
                       onChange={(e) => setNewCouponDiscount(e.target.value)}
                       placeholder="Discount ₹"
-                      className="rounded border border-light-outline-variant px-2.5 py-1.5 text-body-sm bg-white tabular-nums"
+                      className="rounded border border-light-outline-variant px-2.5 py-1.5 text-body-sm bg-light-surface-container-lowest tabular-nums"
                     />
                   </div>
                   <div className="flex gap-2">
                     <input
                       type="text"
+                      aria-label="Coupon description"
                       value={newCouponTitle}
                       onChange={(e) => setNewCouponTitle(e.target.value)}
                       placeholder="Description (e.g. Weekend Special)"
-                      className="flex-1 rounded border border-light-outline-variant px-2.5 py-1.5 text-body-sm bg-white"
+                      className="flex-1 rounded border border-light-outline-variant px-2.5 py-1.5 text-body-sm bg-light-surface-container-lowest"
                     />
                     <button
                       type="submit"
@@ -396,7 +408,7 @@ export default function MerchantAdminPage() {
                       <button
                         type="button"
                         onClick={() => toggleCouponActive(c.code)}
-                        className="px-2.5 py-1 rounded border border-light-outline-variant bg-white text-label-sm hover:border-light-primary"
+                        className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-label-sm hover:border-light-primary"
                       >
                         {c.active ? 'Pause' : 'Enable'}
                       </button>

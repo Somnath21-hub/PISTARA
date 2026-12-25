@@ -1,8 +1,9 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import Icon from '../components/Icon';
 import BrandLogo from '../components/BrandLogo';
+import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
 
@@ -30,6 +31,7 @@ export default function OrderTrackingPage() {
   const [lookupInput, setLookupInput] = useState(orderId || orders[0]?.id || 'VH-2026-88412');
   const [selectedOrderId, setSelectedOrderId] = useState(orderId || orders[0]?.id || 'VH-2026-88412');
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const invoiceCloseRef = useRef(null);
 
   useEffect(() => {
     if (orderId) {
@@ -37,6 +39,23 @@ export default function OrderTrackingPage() {
       setSelectedOrderId(orderId);
     }
   }, [orderId]);
+
+  useEffect(() => {
+    if (!showInvoiceModal) return;
+    const prevFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    invoiceCloseRef.current?.focus();
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setShowInvoiceModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+    };
+  }, [showInvoiceModal]);
 
   const order = useMemo(() => {
     const clean = (selectedOrderId || '').replace(/^#/, '').trim().toUpperCase();
@@ -78,6 +97,12 @@ export default function OrderTrackingPage() {
 
   return (
     <StoreLayout hideFooter>
+      <SEOHead
+        title="Track Your Order — Pistara"
+        description="Track your Pistara dry fruits shipment status."
+        path={orderId ? `/track-order/${orderId}` : '/track-order'}
+        robots="noindex, nofollow"
+      />
       <div className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 py-8 pb-16">
         {/* Header & Lookup */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-light-outline-variant mb-8">
@@ -312,7 +337,7 @@ export default function OrderTrackingPage() {
                 {order.items.map((item, idx) => (
                   <div key={idx} className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <img src={item.image} alt={item.name} className="w-14 h-14 rounded object-cover shrink-0" />
+                      <img src={item.image} alt={item.name} width={56} height={56} loading="lazy" decoding="async" className="w-14 h-14 rounded object-cover shrink-0" />
                       <div className="min-w-0">
                         <p className="text-title-sm font-medium truncate">{item.name}</p>
                         <p className="text-body-sm text-light-on-surface-variant">Qty: {item.qty}</p>
@@ -355,12 +380,14 @@ export default function OrderTrackingPage() {
           className="fixed inset-0 z-50 bg-light-scrim/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
+          aria-label={`GST Invoice INV-${order.id}`}
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowInvoiceModal(false);
           }}
         >
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg max-w-lg w-full p-6 shadow-2xl relative">
             <button
+              ref={invoiceCloseRef}
               type="button"
               onClick={() => setShowInvoiceModal(false)}
               aria-label="Close invoice"

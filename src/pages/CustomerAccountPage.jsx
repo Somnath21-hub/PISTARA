@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import StoreLayout from '../components/StoreLayout';
 import Icon from '../components/Icon';
+import SEOHead from '../components/SEOHead';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
 
@@ -72,6 +73,12 @@ export default function CustomerAccountPage() {
 
   return (
     <StoreLayout announcementVariant="account" hideFooter>
+      <SEOHead
+        title="My Account — Pistara"
+        description="Manage your Pistara orders, subscriptions, saved addresses, and wishlist."
+        path="/account"
+        robots="noindex, nofollow"
+      />
       <div className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 py-8 pb-16">
         {/* Member Welcome Header */}
         <div className="bg-light-primary text-light-on-primary rounded-md p-5 sm:p-6 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -113,7 +120,11 @@ export default function CustomerAccountPage() {
 
         {/* Account Tabs + Content */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <aside className="lg:col-span-3 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
+          <aside
+            role="tablist"
+            aria-label="Account sections"
+            className="lg:col-span-3 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar"
+          >
             {TABS.map((tab) => {
               const label =
                 tab.id === 'wishlist' ? `Wishlist (${wishlistProducts.length})` : tab.label;
@@ -122,6 +133,8 @@ export default function CustomerAccountPage() {
                 <button
                   key={tab.id}
                   type="button"
+                  role="tab"
+                  aria-selected={isActive}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded text-label-md font-medium whitespace-nowrap transition-colors ${
                     isActive
@@ -136,7 +149,7 @@ export default function CustomerAccountPage() {
             })}
           </aside>
 
-          <div className="lg:col-span-9 flex flex-col gap-6">
+          <div role="tabpanel" className="lg:col-span-9 flex flex-col gap-6">
             {/* Orders Panel */}
             {activeTab === 'orders' && (
               <section className="flex flex-col gap-4">
@@ -178,8 +191,12 @@ export default function CustomerAccountPage() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <img
-                            src={ord.items[0]?.image || '/images/almonds.png'}
+                            src={ord.items[0]?.image || '/images/almonds.webp'}
                             alt=""
+                            width={56}
+                            height={56}
+                            loading="lazy"
+                            decoding="async"
                             className="w-14 h-14 rounded object-cover shrink-0"
                           />
                           <div className="min-w-0">
@@ -225,7 +242,7 @@ export default function CustomerAccountPage() {
                     className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      <img src={sub.image} alt={sub.name} className="w-16 h-16 rounded object-cover shrink-0" />
+                      <img src={sub.image} alt={sub.name} width={64} height={64} loading="lazy" decoding="async" className="w-16 h-16 rounded object-cover shrink-0" />
                       <div className="min-w-0">
                         <span
                           className={`px-2 py-0.5 rounded text-label-sm font-semibold ${
@@ -439,7 +456,7 @@ export default function CustomerAccountPage() {
                           className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-3"
                         >
                           <Link to={`/product/${p.slug}`}>
-                            <img src={p.image} alt={p.name} className="w-full h-36 object-cover rounded" />
+                            <img src={p.image} alt={p.name} width={800} height={800} loading="lazy" decoding="async" className="w-full h-36 object-cover rounded" />
                           </Link>
                           <div>
                             <Link to={`/product/${p.slug}`} className="text-title-sm font-semibold hover:text-light-primary line-clamp-1">
