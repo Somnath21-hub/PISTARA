@@ -9,26 +9,18 @@ import usePagination from '../hooks/usePagination';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/catalog';
 import { getPackPricePair, getPackSizes } from '../utils/productPrices';
-import { downloadCsv, getLowStockCount, getPendingDispatchCount } from '../utils/adminHelpers';
+import { CATEGORY_LABELS, downloadCsv, getLowStockCount, getPendingDispatchCount } from '../utils/adminHelpers';
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 
-const CATEGORY_LABELS = {
-  almonds: 'Almonds',
-  cashews: 'Cashews',
-  pistachios: 'Pistachios & Walnuts',
-  dried: 'Dates, Figs & Raisins',
-  snacks: 'Seeds & Healthy Snacks',
-};
-
-function exportCatalogCsv(products, label = 'all') {
+function exportCatalogCsv(products, categoryLabels, label = 'all') {
   const allPackSizes = [...new Set(products.flatMap((p) => getPackSizes(p)))];
   const headers = ['ID', 'Slug', 'Name', 'Category', 'Origin', 'Badge', ...allPackSizes, 'In Stock'];
   const rows = products.map((p) => [
     p.id,
     p.slug,
     p.name,
-    CATEGORY_LABELS[p.catalogCategory] || p.catalogCategory,
+    categoryLabels[p.catalogCategory] || p.catalogCategory,
     p.origin,
     p.badge || '',
     ...allPackSizes.map((sz) => p.prices?.[sz]?.[0] ?? ''),
@@ -273,7 +265,7 @@ export default function AdminCatalogPage() {
               <div className="lg:col-span-2 flex justify-end">
                 <button
                   type="button"
-                  onClick={() => exportCatalogCsv(filteredProducts, stockFilter)}
+                  onClick={() => exportCatalogCsv(filteredProducts, categoryLabels, stockFilter)}
                   disabled={filteredProducts.length === 0}
                   className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-label-sm font-semibold text-light-primary hover:border-light-primary hover:bg-light-surface-container-low disabled:opacity-40 transition-colors"
                 >

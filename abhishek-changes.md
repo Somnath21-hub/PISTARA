@@ -292,6 +292,27 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 
 ---
 
+## 22. Master Audit Follow-Up: Admin Page Modularization, Shared Helpers & Bug Fixes
+- **Extracted 5 focused components under `src/components/sections/admin/`**:
+  - `AddPackSizeModal.jsx` (169 lines) — accessible pop-up modal (`useDialogBehavior`) for preset & custom pack sizes.
+  - `CatalogPackSizesSection.jsx` (138 lines) — editable pack-size pricing grid with live `% OFF` badges.
+  - `CatalogPreviewSidebar.jsx` (118 lines) — sticky storefront preview card & inline-confirmed delete panel.
+  - `CategoryFormModal.jsx` (294 lines) — accessible create/edit category modal with image upload/library picker & visibility toggles.
+  - `InventoryPreviewSidebar.jsx` (163 lines) — sticky batch preview gallery, utilization bar, margin summary & delete panel.
+- **Reduced oversized page line counts**:
+  - `AdminCatalogFormPage.jsx`: `1,139 → 815` lines (**-28.4%**)
+  - `AdminCategoriesPage.jsx`: `852 → 626` lines (**-26.5%**)
+  - `AdminInventoryFormPage.jsx`: `796 → 673` lines (**-15.5%**)
+- **Consolidated shared utilities & constants** (`src/utils/adminHelpers.js`):
+  - Added `slugify()` replacing 2 duplicate helper functions and 4 inline regex chains across `StoreContext.jsx`, `AdminCatalogFormPage.jsx`, and `AdminCategoriesPage.jsx`.
+  - Added `BASE_CATALOG_CATEGORIES` and `CATEGORY_LABELS` replacing duplicate definitions across `ShopAllPage.jsx`, `AdminCatalogPage.jsx`, `AdminCatalogFormPage.jsx`, `AdminCategoriesPage.jsx`, and `AdminInventoryFormPage.jsx`.
+- **High-severity bug fixes**:
+  - `src/context/StoreContext.jsx`: Added missing `products` dependency to `updateProduct`'s `useCallback` deps to fix stale-closure duplicate slug validation.
+  - `src/pages/AdminCatalogPage.jsx`: Passed dynamic `categoryLabels` into `exportCatalogCsv()` so custom categories export their display names instead of raw slugs.
+- **Verification**: `npm run build` succeeded in **2.87s** (123 modules; `dist/` **1.8M**, `public/images/` **896K**), **26/26** Vite SSR route checks passed (exactly 1 `<h1>` per route), zero `console.*`/XSS/`fetchPriority` issues, **18/18** `/images/*` references valid, and zero missing `alt`/`width`/`height` attributes.
+
+---
+
 ## Commit History (`origin/main`)
 
 | Commit | Summary |
@@ -303,3 +324,4 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 | `32fdc1d` | Refactor all 8 pages into 30 independent section components + shared `SectionHeading` (-67.1% page line count) |
 | `f721e26` | Add `/admin/orders`, `/admin/customers`, `/admin/customers/:customerKey`, `/admin/customers/:customerKey/message`, avatars, and update `abhishek-changes.md` |
 | `8f452af` | Add inventory CRUD with images, coupons page, shared `adminHelpers`, CSV hardening, and update `abhishek-changes.md` |
+| `ba5037d` | Add catalog CRUD, pack size modal, inventory upgrades, categories page, and update `abhishek-changes.md` |

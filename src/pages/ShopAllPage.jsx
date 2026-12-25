@@ -10,14 +10,7 @@ import ShopResultsSection from '../components/sections/shop/ShopResultsSection';
 import RecentlyViewedSection from '../components/sections/shop/RecentlyViewedSection';
 import { useStore } from '../context/StoreContext';
 import { getPackPricePair } from '../utils/productPrices';
-
-const BASE_CATEGORY_OPTIONS = [
-  { value: 'almonds', label: 'Almonds' },
-  { value: 'cashews', label: 'Cashews' },
-  { value: 'pistachios', label: 'Pistachios & Walnuts' },
-  { value: 'dried', label: 'Dates, Figs & Raisins' },
-  { value: 'snacks', label: 'Seeds & Healthy Snacks' },
-];
+import { BASE_CATALOG_CATEGORIES } from '../utils/adminHelpers';
 
 const PAGE_SIZE = 6;
 
@@ -26,7 +19,7 @@ export default function ShopAllPage() {
   const { products, categories, recentSearches, addRecentSearch, recentlyViewed } = useStore();
 
   const categoryOptions = useMemo(() => {
-    const map = new Map(BASE_CATEGORY_OPTIONS.map((o) => [o.value, o.label]));
+    const map = new Map(BASE_CATALOG_CATEGORIES.map((o) => [o.value, o.label]));
     for (const c of categories) {
       if (c.active !== false && c.filterCat && c.filterCat !== 'all' && !map.has(c.filterCat)) {
         map.set(c.filterCat, c.name);

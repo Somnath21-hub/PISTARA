@@ -1,3 +1,23 @@
+export const BASE_CATALOG_CATEGORIES = [
+  { value: 'almonds', label: 'Almonds' },
+  { value: 'cashews', label: 'Cashews' },
+  { value: 'pistachios', label: 'Pistachios & Walnuts' },
+  { value: 'dried', label: 'Dates, Figs & Raisins' },
+  { value: 'snacks', label: 'Seeds & Healthy Snacks' },
+];
+
+export const CATEGORY_LABELS = Object.fromEntries(
+  BASE_CATALOG_CATEGORIES.map((c) => [c.value, c.label])
+);
+
+export function slugify(str = '') {
+  return String(str)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 export function csvCell(value) {
   const raw = value == null ? '' : String(value);
   const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { formatTimestamp } from '../utils/adminHelpers';
+import { formatTimestamp, slugify } from '../utils/adminHelpers';
 import {
   CATEGORIES,
   PRODUCTS,
@@ -688,16 +688,8 @@ export function StoreProvider({ children }) {
 
   const createProduct = useCallback(
     (payload) => {
-      const cleanId = (payload.id || payload.name)
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-      const cleanSlug = (payload.slug || payload.name)
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
+      const cleanId = slugify(payload.id || payload.name);
+      const cleanSlug = slugify(payload.slug || payload.name);
       if (!cleanId || !payload.name?.trim()) return null;
       if (products.some((p) => p.id === cleanId || p.slug === cleanSlug)) {
         showToast(`Product ID or slug "${cleanId}" already exists`, 'warning');
@@ -748,11 +740,7 @@ export function StoreProvider({ children }) {
   const updateProduct = useCallback(
     (productId, payload) => {
       if (!productId || !payload.name?.trim()) return false;
-      const cleanSlug = (payload.slug || payload.name)
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
+      const cleanSlug = slugify(payload.slug || payload.name);
       if (products.some((p) => p.id !== productId && p.slug === cleanSlug)) {
         showToast(`Slug "${cleanSlug}" is already used by another product`, 'warning');
         return false;
@@ -796,7 +784,7 @@ export function StoreProvider({ children }) {
       showToast(`Updated product "${payload.name.trim()}"`);
       return true;
     },
-    [showToast]
+    [products, showToast]
   );
 
   const toggleProductStock = useCallback(
@@ -820,11 +808,7 @@ export function StoreProvider({ children }) {
 
   const createCategory = useCallback(
     (payload) => {
-      const cleanId = (payload.id || payload.name || '')
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
+      const cleanId = slugify(payload.id || payload.name);
       const cleanName = (payload.name || '').trim();
       if (!cleanId || !cleanName) return null;
       if (categories.some((c) => c.id === cleanId)) {
@@ -836,11 +820,7 @@ export function StoreProvider({ children }) {
         name: cleanName,
         subtitle: (payload.subtitle || '').trim(),
         image: payload.image || '/images/almonds.webp',
-        filterCat: (payload.filterCat || cleanId)
-          .toLowerCase()
-          .trim()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '') || cleanId,
+        filterCat: slugify(payload.filterCat || cleanId) || cleanId,
         active: payload.active !== false,
         showOnHome: payload.showOnHome !== false,
       };
@@ -863,11 +843,7 @@ export function StoreProvider({ children }) {
             name: cleanName,
             subtitle: (payload.subtitle || '').trim(),
             image: payload.image || c.image || '/images/almonds.webp',
-            filterCat: (payload.filterCat || c.filterCat || c.id)
-              .toLowerCase()
-              .trim()
-              .replace(/[^a-z0-9]+/g, '-')
-              .replace(/^-|-$/g, '') || c.id,
+            filterCat: slugify(payload.filterCat || c.filterCat || c.id) || c.id,
             active: payload.active !== false,
             showOnHome: payload.showOnHome !== false,
           };
