@@ -83,6 +83,9 @@ export function StoreProvider({ children }) {
   const [recentlyViewed, setRecentlyViewed] = useState(() =>
     readStorage('pistara_recently_viewed', ['mamra', 'kaju', 'pista'])
   );
+  const [customerMessages, setCustomerMessages] = useState(() =>
+    readStorage('pistara_customer_messages', [])
+  );
 
   // Ephemeral UI state
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -142,6 +145,10 @@ export function StoreProvider({ children }) {
     if (!didMountRef.current) return;
     try { localStorage.setItem('pistara_recently_viewed', JSON.stringify(recentlyViewed)); } catch {}
   }, [recentlyViewed]);
+  useEffect(() => {
+    if (!didMountRef.current) return;
+    try { localStorage.setItem('pistara_customer_messages', JSON.stringify(customerMessages)); } catch {}
+  }, [customerMessages]);
 
   useEffect(() => {
     didMountRef.current = true;
@@ -504,6 +511,26 @@ export function StoreProvider({ children }) {
     [coupons, showToast]
   );
 
+  const sendCustomerMessage = useCallback(
+    ({ customerKey, customerName, channel, subject = '', body }) => {
+      const now = new Date();
+      const entry = {
+        id: `msg-${Date.now()}`,
+        customerKey,
+        customerName,
+        channel,
+        subject: subject.trim(),
+        body: body.trim(),
+        sentAt: `${now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · ${now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase()}`,
+        status: 'Logged',
+      };
+      setCustomerMessages((prev) => [entry, ...prev]);
+      showToast(`Message logged for ${customerName} (${channel})`);
+      return entry;
+    },
+    [showToast]
+  );
+
   // Derived cart totals
   const cartSummary = useMemo(() => {
     const itemCount = cart.reduce((sum, i) => sum + i.qty, 0);
@@ -559,6 +586,8 @@ export function StoreProvider({ children }) {
       addRecentSearch,
       recentlyViewed,
       markRecentlyViewed,
+      customerMessages,
+      sendCustomerMessage,
       isCartOpen,
       setIsCartOpen,
       isWishlistOpen,
@@ -605,6 +634,8 @@ export function StoreProvider({ children }) {
       addRecentSearch,
       recentlyViewed,
       markRecentlyViewed,
+      customerMessages,
+      sendCustomerMessage,
       isCartOpen,
       isWishlistOpen,
       reviewModalProduct,

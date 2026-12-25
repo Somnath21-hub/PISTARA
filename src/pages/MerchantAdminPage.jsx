@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import SEOHead from '../components/SEOHead';
 import AdminSidebar from '../components/AdminSidebar';
@@ -10,6 +11,7 @@ import AdminInventorySection from '../components/sections/admin/AdminInventorySe
 import AdminCouponsSection from '../components/sections/admin/AdminCouponsSection';
 import usePagination from '../hooks/usePagination';
 import { useStore } from '../context/StoreContext';
+import { exportOrdersCsv } from '../utils/exportOrdersCsv';
 
 const ORDERS_PER_PAGE = 5;
 
@@ -77,27 +79,7 @@ export default function MerchantAdminPage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleExportCsv = () => {
-    const header = ['Order ID', 'Date', 'Customer', 'City', 'Items', 'Total INR', 'Payment', 'Status'];
-    const rows = filteredOrders.map((o) => [
-      o.id,
-      o.date,
-      `"${o.customer.replace(/"/g, '""')}"`,
-      `"${o.city.replace(/"/g, '""')}"`,
-      `"${o.items.map((i) => `${i.name} x${i.qty}`).join('; ').replace(/"/g, '""')}"`,
-      o.total,
-      `"${o.paymentStatus}"`,
-      o.adminStatus,
-    ]);
-    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pistara-orders-${orderFilter}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const handleExportCsv = () => exportOrdersCsv(filteredOrders, orderFilter);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface overflow-x-clip">
@@ -152,6 +134,15 @@ export default function MerchantAdminPage() {
           <AdminRevenueChart liveRevenue={metrics.totalRev} liveOrderCount={orders.length} />
           <AdminSplitBarsSection totalOrders={orders.length} metrics={metrics} />
           <AdminOrdersSection
+            headerLink={
+              <Link
+                to="/admin/orders"
+                className="inline-flex items-center gap-1 text-label-sm font-semibold text-light-primary hover:underline"
+              >
+                <span>View All</span>
+                <Icon name="arrow_forward" className="text-[14px]" />
+              </Link>
+            }
             orderFilter={orderFilter}
             onOrderFilterChange={setOrderFilter}
             filterCounts={filterCounts}

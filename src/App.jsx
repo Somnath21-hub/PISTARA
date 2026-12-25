@@ -13,7 +13,11 @@ const BoxBuilderPage = lazy(() => import('./pages/BoxBuilderPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const CustomerAccountPage = lazy(() => import('./pages/CustomerAccountPage'));
 const MerchantAdminPage = lazy(() => import('./pages/MerchantAdminPage'));
+const AdminOrdersPage = lazy(() => import('./pages/AdminOrdersPage'));
 const AdminOrderDetailPage = lazy(() => import('./pages/AdminOrderDetailPage'));
+const AdminCustomersPage = lazy(() => import('./pages/AdminCustomersPage'));
+const AdminCustomerDetailPage = lazy(() => import('./pages/AdminCustomerDetailPage'));
+const AdminCustomerMessagePage = lazy(() => import('./pages/AdminCustomerMessagePage'));
 
 function PageLoader() {
   return (
@@ -45,7 +49,11 @@ export default function App() {
           <Route path="/track-order/:orderId" element={<Navigate to="/account" replace />} />
           <Route path="/account" element={<CustomerAccountPage />} />
           <Route path="/admin" element={<MerchantAdminPage />} />
+          <Route path="/admin/orders" element={<AdminOrdersPage />} />
           <Route path="/admin/orders/:orderId" element={<AdminOrderDetailPage />} />
+          <Route path="/admin/customers" element={<AdminCustomersPage />} />
+          <Route path="/admin/customers/:customerKey" element={<AdminCustomerDetailPage />} />
+          <Route path="/admin/customers/:customerKey/message" element={<AdminCustomerMessagePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

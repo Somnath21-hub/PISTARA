@@ -168,6 +168,58 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 
 ---
 
+## 14. Dedicated Admin Orders Page (`/admin/orders`) & UX Polish
+- **New lazy-loaded route `/admin/orders`** (`src/pages/AdminOrdersPage.jsx`, `noindex, nofollow` via `SEOHead`, wired in `src/App.jsx`).
+- **Shared CSV export helper** (`src/utils/exportOrdersCsv.js`): Extracted duplicated CSV export logic from `MerchantAdminPage.jsx` so both dashboard and orders queue reuse one helper.
+- **Updated navigation (`src/components/AdminSidebar.jsx`, `MerchantAdminPage.jsx`, `AdminOrderDetailPage.jsx`)**:
+  - Added `mode="orders"` to `AdminSidebar` and linked **Orders** directly to `/admin/orders` across all admin pages (retaining the live pending-dispatch count badge).
+  - Added **View All →** link next to *Recent Orders* on `MerchantAdminPage.jsx`.
+  - Updated the `Orders` breadcrumb on `AdminOrderDetailPage.jsx` to link to `/admin/orders`.
+- **Progressive-disclosure filter toolbar** (`src/components/sections/admin/AdminOrdersFilters.jsx`):
+  - **Primary single-row toolbar**: Search (Order ID, customer, phone, city, AWB, courier, coupon, item name), **Payment** (`All`, `Prepaid`, `COD Only`, `UPI`, `Card`, `NEFT`), **Order Value** (`All Values`, `Under ₹1,500`, `₹1,500 – ₹5,000`, `₹5,000+`), **Sort** (`Newest`, `Oldest`, `Value: High–Low`, `Value: Low–High`, `Customer: A–Z`), and a **`More Filters`** toggle with active-filter count badge.
+  - **Expandable secondary filters**: **Courier** (dynamic from orders), **City** (dynamic from orders), **Coupon** (`With Coupon` / `No Coupon`), **Address Type** (`Home` / `Office`), **From / To Date**, and one-click **Quick Date presets** (`Today`, `Last 7 Days`, `Last 30 Days`, `Clear dates`).
+  - Removable active filter chips and **`Reset all`** stay visible even when `More Filters` is collapsed.
+- **UX & scannability upgrades** (`src/components/sections/admin/AdminOrdersSection.jsx`, `AdminOrdersPage.jsx`):
+  - Eliminated 3× duplicate status controls on `/admin/orders`: the **4 clickable status summary cards** (`All Orders`, `Packing`, `Dispatched`, `Delivered` with `%` share of queue) act as the single source of truth (`showStatusPills={false}` on `/admin/orders`, kept on dashboard).
+  - Added optional **`Courier & AWB` column** (`showLogistics`), live **filtered order count & total value badge** (e.g. `4 orders · ₹22,735`), amber **COD badges** vs green **Paid** badges, subtle left-border status accents (`warning`/`gold-accent`/`success`), `date · time`, `Home`/`Office`, and coupon metadata.
+  - Added **`Rows per page` selector** (`5`, `10`, `25`, `50`) and always-visible range summary alongside `<Pagination />`, auto-resetting to page 1 on any filter/search/sort/page-size change.
+  - Improved no-results empty state with a clearer message and primary `Reset All Filters` button.
+- **Verification**: `npm run build` succeeded in **2.44s** (`AdminOrdersPage` lazy chunk: `16.34 kB` / `4.75 kB` gzip) and **23/23** static & Vite SSR checks passed (including `/admin/orders` asserting no duplicate status dropdown/pills, presence of `Courier & AWB`, `More Filters`, `Orders per page`, range summary, and `Export CSV`).
+
+---
+
+## 15. Admin Customers Directory, Detail Page & Profile Avatars
+- **Shared customer utility (`src/utils/adminCustomers.js`)**:
+  - `getCustomerKey()` normalizes phone numbers to accurately group repeat orders (e.g., Ananya Sharma's 2 orders into 1 customer profile).
+  - `aggregateCustomers()` derives real metrics only: `orderCount`, `totalSpent`, `totalDiscount`, `avgOrderValue`, `activeCount`, `deliveredCount`, `prepaidCount`, `codCount`, `addresses`, `couponsUsed`, `topProducts`, `firstOrderDate`, `lastOrderDate`, and `avatar`.
+  - `getCustomerAvatar()` maps customers to the existing local SVG avatars (`/images/avatar-f1.svg`, `/images/avatar-m1.svg`, `/images/avatar-f2.svg`, `/images/avatar-m2.svg`) with a deterministic hash fallback for newly placed orders.
+  - `exportCustomersCsv()` exports filtered customer rows.
+- **New lazy-loaded routes** (`src/App.jsx`, `noindex, nofollow` via `SEOHead`):
+  - **`/admin/customers`** (`src/pages/AdminCustomersPage.jsx`) — 4 clickable segment KPI cards (`All Customers`, `Repeat Buyers`, `Active Orders`, `High Value` with `%` share), progressive-disclosure filter toolbar (`src/components/sections/admin/AdminCustomersFilters.jsx`: Search, Order Status, Spend Range, Sort, expandable **City**, **Payment Preference**, **Address Type**, **Coupon Usage**, removable active chips, `Reset all`), and paginated customers table (`src/components/sections/admin/AdminCustomersSection.jsx`) with avatar `<img>`, badges, `Rows per page` (`5`, `10`, `25`, `50`), range summary, `Export CSV`, and **`Action → View`** links.
+  - **`/admin/customers/:customerKey`** (`src/pages/AdminCustomerDetailPage.jsx`) — dedicated customer detail page with avatar `<img>`, `Call` / `WhatsApp` / `Print` actions, 4 KPI cards, status-filtered paginated **All Orders** list linking directly to `/admin/orders/:orderId`, **Addresses**, **Most Ordered Products**, **Coupons & Summary**, and a **Customer Not Found** state.
+- **Updated navigation & avatars across admin pages**:
+  - `src/components/AdminSidebar.jsx`: Added **Customers** navigation link across all modes (`dashboard`, `orders`, `customers`, `detail`, `customer-detail`).
+  - `src/components/sections/admin/OrderCustomerMetaSection.jsx`: Replaced initials circle with customer avatar `<img>` and linked the customer name / **`View Profile →`** to `/admin/customers/:customerKey`.
+- **Verification**: `npm run build` and **26/26** static & Vite SSR checks passed (including avatar `<img>` rendering on `/admin/customers`, `/admin/customers/919820144512`, and `/admin/orders/VH-2026-88412`).
+
+---
+
+## 16. Admin Custom Message Page (`/admin/customers/:customerKey/message`)
+- **New lazy-loaded route `/admin/customers/:customerKey/message`** (`src/pages/AdminCustomerMessagePage.jsx`, `noindex, nofollow` via `SEOHead`, wired in `src/App.jsx`).
+  - **Channel selector**: `WhatsApp`, `SMS`, and `Email` (shows `Subject` field for `Email`).
+  - **Quick Templates** populated from real customer/order/coupon data (*Order Update*, *Thank You*, *Delivery Check-in*, *Special Offer*).
+  - **Composer**: Live character count (`0/600`), inline validation, quick variable insert chips (`+ First Name`, `+ Order ID`, `+ City`, `+ Coupon`), live message preview bubble, and pre-filled **`Open in WhatsApp`** action when `WhatsApp` is selected.
+  - **Sent History panel** persisted per customer in `localStorage` (explicitly marked `Logged` since delivery is simulated client-side until a messaging API is wired).
+  - Proper **Customer Not Found** state for invalid `:customerKey` IDs.
+- **State & persistence** (`src/context/StoreContext.jsx`): Added `customerMessages` and `sendCustomerMessage()` persisted under `pistara_customer_messages`.
+- **Entry points & sidebar**:
+  - `src/pages/AdminCustomerDetailPage.jsx`: Added **`Send Message`** action button in the sticky header next to Call / WhatsApp / Print.
+  - `src/components/sections/admin/AdminCustomersSection.jsx`: Added compact send-message icon link next to **`View`** on each customer row.
+  - `src/components/AdminSidebar.jsx`: Added `mode="customer-message"` linking back to `Dashboard`, `All Customers`, `Customer Profile`, and active `Send Message`.
+- **Verification**: `npm run build` succeeded in **2.58s** (`AdminCustomerMessagePage` lazy chunk: `14.80 kB` / `4.11 kB` gzip) and **28/28** static & Vite SSR checks passed (including `/admin/customers/919820144512/message`, `/admin/customers/invalid-key/message`, and the `Send Message` entry link on `/admin/customers/919820144512`).
+
+---
+
 ## Commit History (`origin/main`)
 
 | Commit | Summary |
@@ -176,3 +228,4 @@ Complete log of all audit, performance, SEO, accessibility, UI/UX, and feature u
 | `d6c350f` | Refine UI, replace quick-view modal with `/product/:id` route, add Flipkart-style reviews, avatars, and pagination |
 | `dd3b723` | Upgrade admin dashboard with interactive chart, add `/admin/orders/:orderId` page, remove tracking page, and add `abhishek-changes.md` |
 | `5868404` | Refactor oversized pages into reusable components and custom hooks (`useDialogBehavior`, `usePagination`, `Breadcrumb`, `QuantityStepper`, `AdminSidebar`, `AdminRevenueChart`, `ProductReviews`, `HomeBoxBuilder`) |
+| `32fdc1d` | Refactor all 8 pages into 30 independent section components + shared `SectionHeading` (-67.1% page line count) |

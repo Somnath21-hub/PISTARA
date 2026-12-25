@@ -1,28 +1,43 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Icon from '../../Icon';
+import { getCustomerKey, getCustomerAvatar } from '../../../utils/adminCustomers';
 
 export default function OrderCustomerMetaSection({ order }) {
+  const customerKey = getCustomerKey(order);
+  const avatar = getCustomerAvatar(order.customer, customerKey);
+
   return (
     <aside className="lg:col-span-4 flex flex-col gap-6">
       <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3 shadow-sm">
-        <h2 className="font-headline text-headline-sm text-light-on-surface pb-2.5 border-b border-light-outline-variant">
-          Customer
-        </h2>
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="w-10 h-10 rounded-full bg-light-primary text-gold-accent font-semibold text-label-md flex items-center justify-center shrink-0"
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-light-outline-variant">
+          <h2 className="font-headline text-headline-sm text-light-on-surface">
+            Customer
+          </h2>
+          <Link
+            to={`/admin/customers/${customerKey}`}
+            className="text-label-sm font-semibold text-light-primary hover:underline"
           >
-            {order.customer
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((n) => n[0]?.toUpperCase() || '')
-              .join('')}
-          </span>
+            View Profile →
+          </Link>
+        </div>
+        <div className="flex items-center gap-3">
+          <img
+            src={avatar}
+            alt={order.customer}
+            width={44}
+            height={44}
+            loading="lazy"
+            decoding="async"
+            className="w-11 h-11 rounded-full object-cover border border-light-outline-variant bg-light-surface-container-low shrink-0"
+          />
           <div className="min-w-0">
-            <p className="text-title-sm font-semibold text-light-on-surface truncate">
+            <Link
+              to={`/admin/customers/${customerKey}`}
+              className="text-title-sm font-semibold text-light-on-surface hover:text-light-primary hover:underline truncate block"
+            >
               {order.customer}
-            </p>
+            </Link>
             <p className="text-body-sm text-light-on-surface-variant tabular-nums">
               {order.phone}
             </p>

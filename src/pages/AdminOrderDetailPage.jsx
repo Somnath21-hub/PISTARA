@@ -39,7 +39,7 @@ export default function AdminOrderDetailPage() {
             <Breadcrumb
               items={[
                 { label: 'Dashboard', to: '/admin' },
-                { label: 'Orders', to: '/admin#orders' },
+                { label: 'Orders', to: '/admin/orders' },
                 { label: order ? `#${order.id}` : 'Not Found' },
               ]}
             />

@@ -4,24 +4,88 @@ import BrandLogo from './BrandLogo';
 import Icon from './Icon';
 
 const DEFAULT_NAV = [
-  { id: 'overview', label: 'Overview', icon: 'dashboard' },
-  { id: 'orders', label: 'Orders', icon: 'receipt_long' },
-  { id: 'inventory', label: 'Inventory', icon: 'inventory_2' },
-  { id: 'campaigns', label: 'Coupons', icon: 'sell' },
+  { id: 'overview', label: 'Overview', icon: 'dashboard', to: '/admin' },
+  { id: 'orders', label: 'Orders', icon: 'receipt_long', to: '/admin/orders' },
+  { id: 'customers', label: 'Customers', icon: 'group', to: '/admin/customers' },
+  { id: 'inventory', label: 'Inventory', icon: 'inventory_2', to: '/admin#inventory' },
+  { id: 'campaigns', label: 'Coupons', icon: 'sell', to: '/admin#campaigns' },
 ];
 
 /**
- * Shared sticky sidebar for Merchant Console pages (/admin & /admin/orders/:orderId).
- * - mode="dashboard": section anchor buttons with live pending/low-stock indicators
- * - mode="detail": navigation links back to dashboard & order details
+ * Shared sticky sidebar for Merchant Console pages:
+ * - mode="dashboard": section anchor buttons on /admin + links to /admin/orders & /admin/customers
+ * - mode="orders": navigation links across admin console with Orders highlighted
+ * - mode="customers": navigation links across admin console with Customers highlighted
+ * - mode="detail": navigation links back to dashboard, all orders & active order details
+ * - mode="customer-detail": navigation links back to dashboard, all customers & active customer details
  */
 export default function AdminSidebar({
   mode = 'dashboard',
   activeNav = 'overview',
+  customerKey = '',
   onSelectNav,
   pendingCount = 0,
   lowStockCount = 0,
 }) {
+  const isDashboard = mode === 'dashboard';
+  const isOrders = mode === 'orders';
+  const isCustomers = mode === 'customers';
+  const isDetail = mode === 'detail';
+  const isCustomerDetail = mode === 'customer-detail';
+  const isCustomerMessage = mode === 'customer-message';
+
+  const mobileLinkTo = isCustomerMessage && customerKey
+    ? `/admin/customers/${customerKey}`
+    : isCustomerDetail
+    ? '/admin/customers'
+    : isDetail
+    ? '/admin/orders'
+    : isOrders || isCustomers
+    ? '/admin'
+    : '/';
+
+  const mobileLinkLabel = isCustomerMessage
+    ? 'Profile'
+    : isCustomerDetail
+    ? 'Customers'
+    : isDetail
+    ? 'Orders'
+    : isOrders || isCustomers
+    ? 'Dashboard'
+    : 'Store';
+
+  const renderBadge = (id, isActive) => {
+    if (id === 'orders' && pendingCount > 0) {
+      return (
+        <span
+          className={`min-w-5 h-5 px-1.5 rounded-full text-label-sm font-semibold flex items-center justify-center tabular-nums ${
+            isActive
+              ? 'bg-light-primary text-gold-accent'
+              : 'bg-gold-accent text-light-primary'
+          }`}
+        >
+          {pendingCount}
+        </span>
+      );
+    }
+    if (id === 'inventory' && lowStockCount > 0) {
+      return (
+        <span
+          className="w-2.5 h-2.5 rounded-full bg-warning ring-2 ring-light-primary"
+          aria-label={`${lowStockCount} low stock alerts`}
+        />
+      );
+    }
+    return null;
+  };
+
+  const navItemClass = (isActive) =>
+    `flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-md text-label-md whitespace-nowrap transition-colors ${
+      isActive
+        ? 'bg-gold-accent text-light-primary font-semibold shadow-sm'
+        : 'text-light-on-primary/90 hover:bg-light-primary-container hover:text-light-on-primary'
+    }`;
+
   return (
     <aside className="lg:w-64 lg:sticky lg:top-0 lg:h-screen bg-light-primary text-light-on-primary flex flex-col justify-between p-4 lg:p-5 shrink-0 print:hidden">
       <div className="flex flex-col gap-4 lg:gap-6">
@@ -34,68 +98,138 @@ export default function AdminSidebar({
             </div>
           </Link>
           <Link
-            to={mode === 'detail' ? '/admin' : '/'}
+            to={mobileLinkTo}
             className="lg:hidden px-3 py-1.5 rounded bg-gold-accent text-light-primary text-label-sm font-semibold shrink-0"
           >
-            {mode === 'detail' ? 'Dashboard' : 'Store'}
+            {mobileLinkLabel}
           </Link>
         </div>
 
         <nav aria-label="Admin Navigation" className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
-          {mode === 'detail' ? (
+          {isDetail ? (
             <>
-              <Link
-                to="/admin"
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-md text-label-md text-light-on-primary/90 hover:bg-light-primary-container hover:text-light-on-primary whitespace-nowrap transition-colors"
-              >
-                <Icon name="arrow_back" className="text-title-md" />
-                <span>Back to Dashboard</span>
+              <Link to="/admin" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="dashboard" className="text-title-md" />
+                  <span>Dashboard</span>
+                </span>
               </Link>
-              <Link
-                to="/admin#orders"
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-md text-label-md bg-gold-accent text-light-primary font-semibold whitespace-nowrap"
-              >
-                <Icon name="receipt_long" className="text-title-md" />
-                <span>Order Details</span>
+              <Link to="/admin/orders" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="arrow_back" className="text-title-md" />
+                  <span>All Orders</span>
+                </span>
+                {renderBadge('orders', false)}
               </Link>
+              <span aria-current="page" className={navItemClass(true)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="receipt_long" className="text-title-md" />
+                  <span>Order Details</span>
+                </span>
+              </span>
+              <Link to="/admin/customers" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="group" className="text-title-md" />
+                  <span>Customers</span>
+                </span>
+              </Link>
+            </>
+          ) : isCustomerMessage ? (
+            <>
+              <Link to="/admin" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="dashboard" className="text-title-md" />
+                  <span>Dashboard</span>
+                </span>
+              </Link>
+              <Link to="/admin/customers" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="group" className="text-title-md" />
+                  <span>All Customers</span>
+                </span>
+              </Link>
+              {customerKey && (
+                <Link to={`/admin/customers/${customerKey}`} className={navItemClass(false)}>
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon name="arrow_back" className="text-title-md" />
+                    <span>Customer Profile</span>
+                  </span>
+                </Link>
+              )}
+              <span aria-current="page" className={navItemClass(true)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="send" className="text-title-md" />
+                  <span>Send Message</span>
+                </span>
+              </span>
+            </>
+          ) : isCustomerDetail ? (
+            <>
+              <Link to="/admin" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="dashboard" className="text-title-md" />
+                  <span>Dashboard</span>
+                </span>
+              </Link>
+              <Link to="/admin/orders" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="receipt_long" className="text-title-md" />
+                  <span>Orders</span>
+                </span>
+                {renderBadge('orders', false)}
+              </Link>
+              <Link to="/admin/customers" className={navItemClass(false)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="arrow_back" className="text-title-md" />
+                  <span>All Customers</span>
+                </span>
+              </Link>
+              <span aria-current="page" className={navItemClass(true)}>
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="person" className="text-title-md" />
+                  <span>Customer Details</span>
+                </span>
+              </span>
             </>
           ) : (
             DEFAULT_NAV.map((item) => {
-              const isActive = activeNav === item.id;
+              const isActive = isOrders
+                ? item.id === 'orders'
+                : isCustomers
+                ? item.id === 'customers'
+                : activeNav === item.id;
+
+              if (isDashboard && item.id !== 'orders' && item.id !== 'customers') {
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={() => onSelectNav?.(item.id)}
+                    className={navItemClass(isActive)}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Icon name={item.icon} className="text-title-md" />
+                      <span>{item.label}</span>
+                    </span>
+                    {renderBadge(item.id, isActive)}
+                  </button>
+                );
+              }
+
               return (
-                <button
+                <Link
                   key={item.id}
-                  type="button"
-                  aria-current={isActive ? 'true' : undefined}
-                  onClick={() => onSelectNav?.(item.id)}
-                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-md text-label-md whitespace-nowrap transition-colors ${
-                    isActive
-                      ? 'bg-gold-accent text-light-primary font-semibold shadow-sm'
-                      : 'text-light-on-primary/90 hover:bg-light-primary-container hover:text-light-on-primary'
-                  }`}
+                  to={item.to}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={navItemClass(isActive)}
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Icon name={item.icon} className="text-title-md" />
                     <span>{item.label}</span>
                   </span>
-                  {item.id === 'orders' && pendingCount > 0 && (
-                    <span
-                      className={`min-w-5 h-5 px-1.5 rounded-full text-label-sm font-semibold flex items-center justify-center tabular-nums ${
-                        isActive
-                          ? 'bg-light-primary text-gold-accent'
-                          : 'bg-gold-accent text-light-primary'
-                      }`}
-                    >
-                      {pendingCount}
-                    </span>
-                  )}
-                  {item.id === 'inventory' && lowStockCount > 0 && (
-                    <span
-                      className="w-2.5 h-2.5 rounded-full bg-warning ring-2 ring-light-primary"
-                      aria-label={`${lowStockCount} low stock alerts`}
-                    />
-                  )}
-                </button>
+                  {renderBadge(item.id, isActive)}
+                </Link>
               );
             })
           )}
@@ -103,7 +237,7 @@ export default function AdminSidebar({
       </div>
 
       <div className="hidden lg:flex flex-col gap-3 pt-4 border-t border-light-primary-container">
-        {mode === 'dashboard' && (
+        {(isDashboard || isOrders || isCustomers) && (
           <div className="px-3 py-2.5 rounded-md bg-light-primary-container/70 text-label-sm text-light-on-primary-container">
             <span className="flex items-center gap-1.5 font-semibold text-light-on-primary">
               <span className="w-2 h-2 rounded-full bg-gold-accent" />
