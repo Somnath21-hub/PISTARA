@@ -1184,12 +1184,22 @@ Location:
 
 | Route | Feature |
 |---|---|
-| `/` | Homepage |
+| `/` | Homepage (streamlined to Hero, Categories, Bestsellers, Hampers, Reviews) |
 | `/shop` | Product listing |
 | `/product/:slug` | Product details |
 | `/build-box` | Custom box builder |
 | `/checkout` | Checkout |
 | `/account` | Customer account |
+| `/login` | Customer sign-in |
+| `/register` | Customer registration |
+| `/about` | Brand story, leadership team, sourcing origins, and FSSAI compliance |
+| `/corporate-gifting` | Corporate & bulk gifting tiers and inquiry form |
+| `/contact` | Support channels, contact form, and interactive FAQ accordion |
+| `/shipping-policy` | Shipping rates, timelines, and packaging policy |
+| `/refund-policy` | 7-day freshness guarantee, cancellations, and refunds |
+| `/privacy-policy` | Data collection, security, and customer rights |
+| `/terms` | Terms & conditions |
+| `*` | 404 Not Found page |
 
 ### Admin Console
 
@@ -1226,11 +1236,13 @@ I recorded multiple successful build and static/Vite SSR verification checkpoint
 | Shared utilities | 2.67s | 34/34 |
 | Category management | 2.82s | Build passed |
 | Latest master audit | 2.87s | 26/26 |
+| Storefront pages, nav dropdowns & Home streamlining | 2.76s | 129 modules built |
 
 ### Latest Recorded Verification
 
-- 123 modules.
-- 26/26 Vite SSR route checks passed.
+- 129 modules (`vite build` in `2.76s`, main `index` chunk `133.16 kB` / `33.75 kB` gzip).
+- 18 public URLs documented in `public/sitemap.xml`.
+- 26/26 Vite SSR route checks passed (prior master audit).
 - 18/18 image references valid.
 - Exactly one H1 per checked route.
 - Zero missing image alt attributes.
@@ -1323,6 +1335,10 @@ Recorded commits from `origin/main`:
 | `f721e26` | Added admin orders, customers, customer profiles and messaging |
 | `8f452af` | Added inventory CRUD, coupons, shared admin utilities and CSV hardening |
 | `ba5037d` | Added catalog CRUD, dynamic pack sizes, inventory enhancements and category management |
+| `6f24653` | Modularized components and optimized Pistara frontend codebase |
+| `e70314c` | Updated engineering contribution log |
+| `1017d90` | Added policy, brand, support, auth, and 404 pages; organized navbar dropdowns; updated footer & sitemap |
+| `78a5e0d` | Streamlined HomePage to 5 core sections and expanded AboutPage with leadership team and FSSAI compliance |
 
 ---
 
